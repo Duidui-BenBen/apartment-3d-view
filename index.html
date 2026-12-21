@@ -41773,6 +41773,46 @@ root.querySelector("#apt-export").addEventListener("click", async () => {
     s.textContent = "\u5BFC\u51FA\u5931\u8D25\uFF1A" + e.message;
   }
 });
+var offlineRow = document.createElement("div");
+offlineRow.className = "viz-row";
+var offlineButton = document.createElement("button");
+offlineButton.className = "btn";
+offlineButton.type = "button";
+offlineButton.textContent = "\u751F\u6210\u79BB\u7EBF\u6E32\u67D3\u6A21\u578B";
+var offlineStatus = document.createElement("span");
+offlineStatus.className = "text-small";
+offlineStatus.setAttribute("role", "status");
+offlineStatus.setAttribute("aria-live", "polite");
+var offlineLink = document.createElement("a");
+offlineLink.id = "render-glb-link";
+offlineLink.textContent = "\u4E0B\u8F7D\u79BB\u7EBF\u6E32\u67D3\u6A21\u578B";
+offlineLink.download = "\u88C5\u4FEE\u7A7A\u95F4-\u79BB\u7EBF\u6E32\u67D3.glb";
+offlineLink.hidden = true;
+offlineRow.append(offlineButton, offlineStatus, offlineLink);
+root.querySelector("#apt-export").closest(".viz-row").after(offlineRow);
+offlineButton.addEventListener("click", async () => {
+  offlineButton.disabled = true;
+  offlineLink.hidden = true;
+  offlineLink.removeAttribute("href");
+  offlineStatus.textContent = "\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019\u2026";
+  try {
+    const glb = await exportGLB();
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("\u8BFB\u53D6\u6A21\u578B\u5931\u8D25"));
+      reader.onabort = () => reject(new Error("\u8BFB\u53D6\u6A21\u578B\u5DF2\u4E2D\u6B62"));
+      reader.readAsDataURL(new Blob([glb], { type: "model/gltf-binary" }));
+    });
+    offlineLink.href = dataUrl;
+    offlineLink.hidden = false;
+    offlineStatus.textContent = "\u6A21\u578B\u5DF2\u751F\u6210\uFF0C\u53EF\u4E0B\u8F7D";
+  } catch (e) {
+    offlineStatus.textContent = "\u751F\u6210\u5931\u8D25\uFF1A" + (e?.message || String(e));
+  } finally {
+    offlineButton.disabled = false;
+  }
+});
 root.querySelector("#apt-image").addEventListener("click", () => {
   selectionBox.visible = false;
   moduleEditor.helper.visible = false;
