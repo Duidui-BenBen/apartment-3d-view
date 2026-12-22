@@ -41342,6 +41342,28 @@ wallAccent("中间房", [[5.606,0.002],[7.554,0.002],[7.554,2.538],[5.606,2.538]
 wallAccent("次卧", [[7.656,0.002],[10.214,0.002],[10.214,2.598],[7.656,2.598],[7.656,0.002]], 2.625);
 masterDrawing.setInside(showMasterInside);
 root.querySelector("#apt-master-inside").checked = showMasterInside;
+// Short split curtain, living-room side of the kitchen sliding door.
+{
+ const noren=new Group(); noren.name="餐厨门头短帘"; model.add(noren);
+ const x=3.105,zCenter=4.045,topY=2.32,drop=0.32;
+ rod(noren,[x,topY+0.018,2.81],[x,topY+0.018,5.28],0.008,M.chrome).name="门帘金属细杆";
+ for(let i=0;i<3;i++){
+  const canvas=document.createElement("canvas"); canvas.width=384; canvas.height=256;
+  const c=canvas.getContext("2d"); c.fillStyle="#f0eadc"; c.fillRect(0,0,384,256);
+  if(i===0){c.fillStyle="#234b88";c.fillRect(25,62,56,194);c.fillStyle="#be3a32";c.fillRect(81,188,48,36);}
+  if(i===1){c.fillStyle="#244f91";c.beginPath();c.arc(192,147,65,0,Math.PI*2);c.fill();c.fillStyle="#eadfc8";c.fillRect(192,82,65,130);}
+  if(i===2){c.fillStyle="#254e89";c.fillRect(303,62,56,194);c.fillStyle="#d7b348";c.fillRect(255,188,48,36);}
+  for(let j=0;j<8;j++){c.fillStyle=j%2?"rgba(255,255,255,0.055)":"rgba(75,61,47,0.035)";c.fillRect(j*48,0,18,256);}
+  const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;
+  const material=new MeshStandardMaterial({map:tex,side:DoubleSide,roughness:1});
+  const geo=new PlaneGeometry(0.79,drop,32,1),pos=geo.attributes.position;
+  for(let p=0;p<pos.count;p++)pos.setZ(p,0.008*Math.cos((pos.getX(p)+0.395)*Math.PI*8/0.79));
+  geo.computeVertexNormals();const panel=new Mesh(geo,material);panel.rotation.y=Math.PI/2;
+  panel.position.set(x,topY-drop/2,zCenter+(i-1)*0.81);panel.name="餐厨分片短门帘_"+(i+1);panel.castShadow=true;noren.add(panel);
+ }
+ noren.userData={label:"餐厨门头短帘",source:"短帘为设计示意，安装位置、材质及门帘高度以现场测量和开门轨迹为准"};
+}
+
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
 second = bedroomDrawings.bed;
 applyBauhausBedding({ THREE: three_module_exports, model, master, second, childBed, box, rounded });
@@ -41947,3 +41969,4 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
  */
 
 </script></body></html>
+
