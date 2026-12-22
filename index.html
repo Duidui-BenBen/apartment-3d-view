@@ -41292,16 +41292,16 @@ if (balconyBeam) {
   const seam = clipMat(mat("#684833", 0.8));
   for (const z of [-0.59, 0, 0.59]) box(balconyBeam, 0, -0.1913, z, 0.356, 6e-4, 4e-3, seam, "\u6A31\u6843\u6728\u677F\u5206\u7F1D");
 }
-// A 15 mm red accent wraps the vertical faces of the exposed living-room beams.
+// A 40 mm red accent wraps the vertical faces of the exposed beams.
 // Keep it attached to each beam so it follows edits and is clipped with the walls.
 // The underside remains untouched, including the balcony cherry-wood panel.
 var beamAccentMaterial = clipMat(mat("#9c2925", 0.72));
-for (const beamName of ["餐厨门上横梁", "客厅靠房间一侧吊顶梁", "窗前横梁"]) {
+for (const beamName of ["餐厨门上横梁", "客厅靠房间一侧吊顶梁", "窗前横梁", "卧室1门头梁"]) {
   const beam = photoUpdate.beams.find((item) => item.name === beamName);
   if (!beam) continue;
   const { width, height, depth } = beam.geometry.parameters;
   const stripeY = height / 2 - 0.3;
-  const stripeThickness = 0.003, stripeHeight = 0.015;
+  const stripeThickness = 0.003, stripeHeight = 0.04;
   for (const side of [-1, 1]) {
     const face = box(beam, side * (width / 2 + stripeThickness / 2), stripeY, 0,
       stripeThickness, stripeHeight, depth, beamAccentMaterial, "横梁红色装饰带");
@@ -41311,6 +41311,31 @@ for (const beamName of ["餐厨门上横梁", "客厅靠房间一侧吊顶梁", 
     end.userData.annotationIgnore = true;
   }
 }
+// Wall-mounted continuation where the model has a flat ceiling but no separate beam.
+// Room heights differ; existing wall faces are retained and no beam underside is covered.
+var perimeterAccent = new Group();
+perimeterAccent.name = "各房间红色饰带_贴墙示意";
+model.add(perimeterAccent);
+function wallAccent(area, points, y) {
+  const thickness = 0.003, height = 0.04;
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x1, z1] = points[i], [x2, z2] = points[i + 1];
+    if (Math.abs(x2 - x1) > 0.001 && Math.abs(z2 - z1) > 0.001) continue;
+    const xAligned = Math.abs(x2 - x1) > Math.abs(z2 - z1);
+    const part = box(perimeterAccent, (x1 + x2) / 2, y, (z1 + z2) / 2,
+      xAligned ? Math.abs(x2 - x1) + thickness : thickness, height,
+      xAligned ? thickness : Math.abs(z2 - z1) + thickness,
+      beamAccentMaterial, "房间红色饰带_" + area);
+    part.userData = { annotationIgnore: true, label: area + "顶部红色饰带", source: "沿现有墙顶布置的效果示意，梁体范围及施工高度待现场确认" };
+  }
+}
+// Kitchen follows the L-shaped wall and joins the existing kitchen-door beam.
+wallAccent("厨房", [[0.002,2.801],[2.858,2.801],[2.858,5.288],[1.524,5.288],[1.524,6.798],[0.002,6.798],[0.002,2.801]], 2.4);
+wallAccent("客餐厅", [[3.061,5.288],[8.758,5.288]], 2.4);
+// The upper wall at 2.625 m is above the bedrooms' glazing. A wall opening is left open.
+wallAccent("主卧", [[3.604,1.600],[3.604,0.002],[1.251,0.002],[1.251,2.598],[3.604,2.598]], 2.625);
+wallAccent("中间房", [[5.606,0.002],[7.554,0.002],[7.554,2.538],[5.606,2.538],[5.606,0.002]], 2.375);
+wallAccent("次卧", [[7.656,0.002],[10.214,0.002],[10.214,2.598],[7.656,2.598],[7.656,0.002]], 2.625);
 masterDrawing.setInside(showMasterInside);
 root.querySelector("#apt-master-inside").checked = showMasterInside;
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
