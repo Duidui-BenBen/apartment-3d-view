@@ -41992,6 +41992,179 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
  * SPDX-License-Identifier: MIT
  */
 
+
+(function(){
+  'use strict';
+  const mount=()=>{
+    const app=window.apartmentV5, root=document.getElementById('apartment-v5');
+    if(!app||!root) return false;
+    if(document.getElementById('route-plan-controls')) return true;
+    const stage=root.querySelector('.apt-stage'), toolbar=root.querySelector('.viz-controls');
+    if(!stage||!toolbar)return false;
+    const style=document.createElement('style');style.textContent=`
+      #route-plan-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#eef4f5;border:1px solid #cbd9dc;border-radius:8px;margin:6px 0;font-size:13px;line-height:1.45}
+      #route-plan-controls button{border:1px solid #a9c0c3;background:#fff;border-radius:6px;padding:6px 10px;color:#16454d;cursor:pointer;min-height:34px}
+      #route-plan-controls button[aria-pressed=true]{background:#164f61;color:white}
+      #route-plan-controls .route-desc{flex-basis:100%;color:#455d60}
+      #route-plan-controls [hidden]{display:none!important}
+      #route-plan-svg{position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;overflow:hidden}
+      @media(max-width:600px){#route-plan-controls{gap:5px}#route-plan-controls button{padding:5px 8px;font-size:12px}.route-desc{font-size:12px}}
+    `;document.head.appendChild(style);
+    const panel=document.createElement('div');panel.id='route-plan-controls';panel.setAttribute('role','group');panel.setAttribute('aria-label','动线示意图');panel.innerHTML=`<strong>动线规划</strong><button type="button" data-route-toggle aria-expanded="false">显示动线图</button><span class="route-choices" hidden></span><span class="route-desc" hidden>选择目的地；箭头从入户出发。仅为模型示意，需打开门；家具位置、门扇开合及实际通行净宽请现场核对，阳台有约20厘米地台。</span>`;
+    toolbar.insertAdjacentElement('afterend',panel);
+    const common=[[.76,6.66],[.82,5.3],[.98,4.10],[1.2,3.72],[2.93,3.72],[3.25,3.55]];
+    const branches={
+      '厨房':[[.76,6.66],[.82,5.3],[.98,4.55],[1.17,4.05]],
+      '客厅':common.concat([[4.05,3.35],[5.3,3.27],[6.05,3.27]]),
+      '主卧':common.concat([[3.31,3.12],[3.31,2.67],[3.30,2.48]]),
+      '卫生间':common.concat([[3.63,3.14],[4.8,3.14],[5.13,2.8],[5.13,2.2],[5.13,1.64],[5.05,1.44]]),
+      '中间房':common.concat([[3.6,3.14],[5.1,3.14],[6.35,3.14],[6.35,2.65],[6.35,2.32]]),
+      '小卧室':common.concat([[3.6,3.14],[5.1,3.14],[7.95,3.14],[8.05,2.65],[8.05,2.36]]),
+      '阳台':common.concat([[3.6,3.35],[5.1,3.25],[7.95,3.20],[9.0,3.25],[9.25,3.55],[9.5,3.75]])
+    };
+    const choices=panel.querySelector('.route-choices'),toggle=panel.querySelector('[data-route-toggle]'),desc=panel.querySelector('.route-desc');
+    for(const name of Object.keys(branches)){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.route=name;b.setAttribute('aria-pressed','false');choices.appendChild(b);}
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.id='route-plan-svg';svg.setAttribute('aria-hidden','true');svg.style.display='none';stage.appendChild(svg);
+    let enabled=false,current='客厅',raf=0;
+    const project=([x,z])=>{const v=app.camera.position.clone().set(x,.08,z).project(app.camera);return [(v.x+1)*stage.clientWidth/2,(1-v.y)*stage.clientHeight/2]};
+    const render=()=>{
+      if(!enabled)return;
+      const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h){raf=requestAnimationFrame(render);return;}
+      const points=branches[current].map(project),first=points[0],last=points.at(-1);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+      const d=points.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+      const label=(p,text,dy)=>`<g transform="translate(${p[0].toFixed(1)},${(p[1]+dy).toFixed(1)})"><rect x="-27" y="-12" width="54" height="24" rx="6" fill="#fff" stroke="#164f61"/><text text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="12" font-weight="700" fill="#164f61">${text}</text></g>`;
+      svg.innerHTML=`<defs><marker id="route-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#006b82"/></marker></defs><path d="${d}" fill="none" stroke="white" stroke-width="9" opacity=".9" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#006b82" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" marker-mid="url(#route-arrow)" marker-end="url(#route-arrow)"/><circle cx="${first[0]}" cy="${first[1]}" r="6" fill="#fff" stroke="#006b82" stroke-width="3"/>${label(first,'入户',-18)}${label(last,current,-18)}`;
+      raf=requestAnimationFrame(render);
+    };
+    function off(){enabled=false;cancelAnimationFrame(raf);svg.style.display='none';choices.hidden=true;desc.hidden=true;toggle.textContent='显示动线图';toggle.setAttribute('aria-expanded','false');}
+    function select(name){current=name;for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.route===name));}
+    toggle.addEventListener('click',()=>{if(enabled){off();return;}enabled=true;choices.hidden=false;desc.hidden=false;svg.style.display='';toggle.textContent='关闭动线图';toggle.setAttribute('aria-expanded','true');app.setView('plan');select(current);render();});
+    choices.addEventListener('click',e=>{const b=e.target.closest('button[data-route]');if(b){app.setView('plan');select(b.dataset.route);}});
+    root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(enabled&&b.dataset.view!=='plan')off();}));
+    window.apartmentRoutePlan={show:()=>toggle.click(),hide:off,routes:branches};
+    return true;
+  };
+  if(!mount()){let n=0;const id=setInterval(()=>{if(mount()||++n>600)clearInterval(id)},100);}
+})();
+
+// Apartment walking figure. Insert inside the existing module, after apartmentV5.
+(() => {
+  const THREE = three_module_exports;
+  const app = window.apartmentV5;
+  const root = document.getElementById('apartment-v5');
+  const group = new THREE.Group();
+  group.name = '行走人物_身高约170厘米';
+  group.visible = false;
+  group.position.set(5.15, 0, 3.15);
+  app.scene.add(group);
+
+  const skin = new THREE.MeshStandardMaterial({color:0xd8a884, roughness:.85});
+  const shirt = new THREE.MeshStandardMaterial({color:0x1d57a9, roughness:.78});
+  const trousers = new THREE.MeshStandardMaterial({color:0x30343b, roughness:.83});
+  const hair = new THREE.MeshStandardMaterial({color:0x27231f, roughness:.9});
+  const shoe = new THREE.MeshStandardMaterial({color:0x202124, roughness:.8});
+  function sphere(parent, material, x,y,z, sx,sy,sz) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1,20,14), material);
+    m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow=true; parent.add(m); return m;
+  }
+  function box(parent, material, x,y,z, w,h,d) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m;
+  }
+  // Coordinates are metres; the head top is at 1.70 m above the feet.
+  sphere(group, shirt, 0,1.13,0, .215,.31,.12);
+  box(group, skin,0,1.43,0, .105,.11,.095);
+  sphere(group, skin, 0,1.565,0, .108,.135,.105);
+  sphere(group, hair, 0,1.649,-.012, .108,.051,.105);
+  // Nose indicates the facing direction (+Z).
+  sphere(group, skin, 0,1.568,.104, .026,.027,.025);
+  const limbs=[];
+  for (const side of [-1,1]) {
+    const arm = new THREE.Group(); arm.position.set(side*.214,1.37,0); group.add(arm);
+    sphere(arm,shirt,0,-.17,0,.063,.19,.063); sphere(arm,skin,0,-.365,0,.055,.065,.055);
+    const leg = new THREE.Group(); leg.position.set(side*.105,.88,0); group.add(leg);
+    sphere(leg,trousers,0,-.39,0,.09,.40,.09); box(leg,shoe,0,-.84,.045,.15,.08,.23);
+    limbs.push({arm,leg,side});
+  }
+  const groundShape = [[0,2.8],[1.05,2.8],[1.05,-.2],[10.415,-.2],[10.415,5.49],[1.725,5.49],[1.725,6.8],[-.2,6.8],[-.2,2.6],[0,2.6]];
+  function isInside(x,z) {
+    let inside=false;
+    for(let i=0,j=groundShape.length-1;i<groundShape.length;j=i++) {
+      const [xi,zi]=groundShape[i], [xj,zj]=groundShape[j];
+      if ((zi>z)!==(zj>z) && x < (xj-xi)*(z-zi)/(zj-zi)+xi) inside=!inside;
+    }
+    return inside;
+  }
+  function floorHeight(x,z) {
+    const deck=app.model.getObjectByName('阳台木制地台_200');
+    const f=deck?.userData?.footprint;
+    return f && x>=f.x0 && x<=f.x1 && z>=f.z0 && z<=f.z1 ? (deck.userData.topY || .2) : 0;
+  }
+  const controlsBox=document.createElement('div');
+  controlsBox.className='walk-controls'; controlsBox.hidden=true;
+  controlsBox.innerHTML='<div class="walk-top"><strong>行走人物 · 约 1.70 米</strong> <button type="button" class="btn" data-walk-focus>定位人物</button> <button type="button" class="btn" data-walk-reset>回到起点</button></div><div class="walk-help">电脑：按住方向键或 W / A / S / D；手机：按住方向按钮。方向随视角变化。可旋转、缩放查看。<br>人物为比例示意，不检测墙体、门和家具碰撞。</div><div class="walk-short">按住方向行走，方向随视角变化。<br>示意用途，不检测墙、门及家具碰撞。</div><div class="walk-pad" role="group" aria-label="人物行走方向"><button type="button" data-walk-key="up" aria-label="向前">↑</button><div><button type="button" data-walk-key="left" aria-label="向左">←</button><button type="button" data-walk-key="down" aria-label="向后">↓</button><button type="button" data-walk-key="right" aria-label="向右">→</button></div></div><div class="walk-message" role="status">人物已就位</div>';
+  root.querySelector('.apt-stage').append(controlsBox);
+  const style=document.createElement('style');
+  style.textContent='.walk-controls{position:absolute;z-index:10;right:10px;bottom:10px;width:290px;max-width:calc(100% - 20px);box-sizing:border-box;padding:8px 10px;border:1px solid #c7d3d2;border-radius:9px;background:rgba(248,252,252,.95)}.walk-controls[hidden]{display:none}.walk-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.walk-help,.walk-short{font-size:12px;line-height:1.35;color:#4d5a5a;margin-top:4px}.walk-short{display:none}.walk-pad{display:grid;justify-items:center;gap:3px;margin-top:5px;user-select:none;touch-action:none}.walk-pad>div{display:flex;gap:4px}.walk-pad button{width:48px;height:40px;border:1px solid #a4b6b7;border-radius:6px;background:white;font-size:20px;touch-action:none}.walk-pad button:active{background:#cce0e3}.walk-message{font-size:12px;color:#566566;text-align:center}@media(max-width:500px){.walk-controls{width:170px;padding:6px;right:5px;bottom:5px}.walk-top{font-size:11px;gap:3px}.walk-top .btn{font-size:11px;padding:3px 5px}.walk-help{display:none}.walk-short{display:block;font-size:10px}.walk-pad button{width:42px;height:34px}}';
+  document.head.append(style);
+  const toggle=document.createElement('button'); toggle.type='button';toggle.className='btn';toggle.id='apt-walk';toggle.textContent='人物行走';toggle.setAttribute('aria-pressed','false');
+  root.querySelector('#apt-doors').after(toggle);
+  const held=new Set(); let active=false, last=0, phase=0;
+  function setActive(value) {
+    active=value; held.clear(); last=0; group.visible=value; controlsBox.hidden=!value;
+    toggle.textContent=value?'退出行走':'人物行走'; toggle.setAttribute('aria-pressed',String(value));
+    if(value) {
+      app.modes.setMode('browse');
+      // Preserve the plan camera when a circulation route is already shown.
+      const routeShown = root.querySelector('[data-route-toggle]')?.getAttribute('aria-expanded') === 'true';
+      if(!routeShown){setView('overview');focus();}
+    }
+    else { for(const limb of limbs){limb.arm.rotation.x=0;limb.leg.rotation.x=0;} }
+  }
+  function focus() {
+    const target = new THREE.Vector3(group.position.x,.65+group.position.y,group.position.z);
+    const d=target.clone().sub(app.controls.target); app.camera.position.add(d); app.controls.target.copy(target); app.controls.update();
+  }
+  toggle.addEventListener('click',()=>setActive(!active));
+  controlsBox.querySelector('[data-walk-focus]').addEventListener('click',focus);
+  controlsBox.querySelector('[data-walk-reset]').addEventListener('click',()=>{group.position.set(5.15,0,3.15);focus();});
+  root.querySelectorAll('button[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(active)setActive(false);}));
+  const codes={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+  window.addEventListener('keydown',e=>{
+    if(!active || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable)return;
+    if(codes[e.code]){held.add(codes[e.code]);e.preventDefault();e.stopPropagation();}
+    else if(e.code==='Escape'){setActive(false);e.preventDefault();}
+  },true);
+  window.addEventListener('keyup',e=>{if(codes[e.code]) held.delete(codes[e.code]);},true);
+  window.addEventListener('blur',()=>held.clear());
+  for(const button of controlsBox.querySelectorAll('[data-walk-key]')){
+    const k=button.dataset.walkKey;
+    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);held.add(k);});
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,e=>{e.preventDefault();held.delete(k);});
+  }
+  function tick(now){
+    requestAnimationFrame(tick);
+    const dt=last ? Math.min((now-last)/1000,.06) : 0; last=now;
+    if(!active)return;
+    const f=new THREE.Vector3();app.camera.getWorldDirection(f); f.y=0;
+    if(f.lengthSq()<.00001)f.set(0,0,-1);else f.normalize();
+    const right=new THREE.Vector3(-f.z,0,f.x);
+    const d=new THREE.Vector3();
+    if(held.has('up'))d.add(f); if(held.has('down'))d.sub(f); if(held.has('right'))d.add(right); if(held.has('left'))d.sub(right);
+    if(d.lengthSq()>0){
+      d.normalize(); group.rotation.y=Math.atan2(d.x,d.z); const dx=d.x*dt*.85,dz=d.z*dt*.85;
+      if(isInside(group.position.x+dx,group.position.z))group.position.x+=dx;
+      if(isInside(group.position.x,group.position.z+dz))group.position.z+=dz;
+      group.position.y=floorHeight(group.position.x,group.position.z);
+      phase+=dt*8;for(const limb of limbs){limb.leg.rotation.x=Math.sin(phase)*.42*limb.side;limb.arm.rotation.x=-Math.sin(phase)*.34*limb.side;}
+      controlsBox.querySelector('.walk-message').textContent='行走中';
+    } else {for(const limb of limbs){limb.leg.rotation.x*=.8;limb.arm.rotation.x*=.8;}controlsBox.querySelector('.walk-message').textContent='人物已就位';}
+  }
+  requestAnimationFrame(tick);
+  app.walkAvatar={group,setActive,get active(){return active;}};
+})();
+
 </script></body></html>
+
 
 
