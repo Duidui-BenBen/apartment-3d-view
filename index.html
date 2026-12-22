@@ -41364,6 +41364,30 @@ root.querySelector("#apt-master-inside").checked = showMasterInside;
  noren.userData={label:"餐厨门头短帘",source:"短帘为设计示意，安装位置、材质及门帘高度以现场测量和开门轨迹为准"};
 }
 
+
+// Matching split valances on the corridor-facing side of each opening.
+{
+ const kitchenPanels = model.getObjectByName('餐厨门头短帘').children.filter(c => c.name.startsWith('餐厨分片短门帘_'));
+ function addShortValance(name, centerX, z, width, topY, drop) {
+  const g = new Group(); g.name = name; model.add(g);
+  rod(g,[centerX-width/2-0.025,topY+0.012,z],[centerX+width/2+0.025,topY+0.012,z],0.006,M.chrome).name=name+'挂杆';
+  const gap=0.012, panelWidth=(width-2*gap)/3;
+  for (let i=0;i<3;i++) {
+   const geo=new PlaneGeometry(panelWidth,drop,32,1), pos=geo.attributes.position;
+   for (let p=0;p<pos.count;p++) pos.setZ(p,0.004*Math.cos((pos.getX(p)+panelWidth/2)*Math.PI*8/panelWidth));
+   geo.computeVertexNormals();
+   const panel=new Mesh(geo,kitchenPanels[i].material.clone());
+   panel.position.set(centerX+(i-1)*(panelWidth+gap),topY-drop/2,z);
+   panel.name=name+'_'+(i+1); panel.castShadow=true; g.add(panel);
+  }
+  g.userData={label:name,source:'位置与尺寸为模型效果示意，现场须确认门洞尺寸及门扇轨迹'};
+ }
+ // Outside the inward-swinging bathroom door, on the vanity/corridor side.
+ addShortValance('卫生间门头短帘',5.1425,1.82,0.67,2.29,0.28);
+ // Above the middle-room sliding glass doors, on the living-room side.
+ addShortValance('中间房门头短帘',6.58,2.79,1.90,2.34,0.28);
+}
+
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
 second = bedroomDrawings.bed;
 applyBauhausBedding({ THREE: three_module_exports, model, master, second, childBed, box, rounded });
@@ -41969,4 +41993,5 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
  */
 
 </script></body></html>
+
 
