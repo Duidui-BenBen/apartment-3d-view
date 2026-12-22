@@ -41292,6 +41292,25 @@ if (balconyBeam) {
   const seam = clipMat(mat("#684833", 0.8));
   for (const z of [-0.59, 0, 0.59]) box(balconyBeam, 0, -0.1913, z, 0.356, 6e-4, 4e-3, seam, "\u6A31\u6843\u6728\u677F\u5206\u7F1D");
 }
+// A 15 mm red accent wraps the vertical faces of the exposed living-room beams.
+// Keep it attached to each beam so it follows edits and is clipped with the walls.
+// The underside remains untouched, including the balcony cherry-wood panel.
+var beamAccentMaterial = clipMat(mat("#9c2925", 0.72));
+for (const beamName of ["餐厨门上横梁", "客厅靠房间一侧吊顶梁", "窗前横梁"]) {
+  const beam = photoUpdate.beams.find((item) => item.name === beamName);
+  if (!beam) continue;
+  const { width, height, depth } = beam.geometry.parameters;
+  const stripeY = height / 2 - 0.3;
+  const stripeThickness = 0.003, stripeHeight = 0.015;
+  for (const side of [-1, 1]) {
+    const face = box(beam, side * (width / 2 + stripeThickness / 2), stripeY, 0,
+      stripeThickness, stripeHeight, depth, beamAccentMaterial, "横梁红色装饰带");
+    face.userData.annotationIgnore = true;
+    const end = box(beam, 0, stripeY, side * (depth / 2 + stripeThickness / 2),
+      width + 2 * stripeThickness, stripeHeight, stripeThickness, beamAccentMaterial, "横梁红色装饰带");
+    end.userData.annotationIgnore = true;
+  }
+}
 masterDrawing.setInside(showMasterInside);
 root.querySelector("#apt-master-inside").checked = showMasterInside;
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
