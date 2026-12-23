@@ -41993,60 +41993,6 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
  */
 
 
-(function(){
-  'use strict';
-  const mount=()=>{
-    const app=window.apartmentV5, root=document.getElementById('apartment-v5');
-    if(!app||!root) return false;
-    if(document.getElementById('route-plan-controls')) return true;
-    const stage=root.querySelector('.apt-stage'), toolbar=root.querySelector('.viz-controls');
-    if(!stage||!toolbar)return false;
-    const style=document.createElement('style');style.textContent=`
-      #route-plan-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#eef4f5;border:1px solid #cbd9dc;border-radius:8px;margin:6px 0;font-size:13px;line-height:1.45}
-      #route-plan-controls button{border:1px solid #a9c0c3;background:#fff;border-radius:6px;padding:6px 10px;color:#16454d;cursor:pointer;min-height:34px}
-      #route-plan-controls button[aria-pressed=true]{background:#164f61;color:white}
-      #route-plan-controls .route-desc{flex-basis:100%;color:#455d60}
-      #route-plan-controls [hidden]{display:none!important}
-      #route-plan-svg{position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;overflow:hidden}
-      @media(max-width:600px){#route-plan-controls{gap:5px}#route-plan-controls button{padding:5px 8px;font-size:12px}.route-desc{font-size:12px}}
-    `;document.head.appendChild(style);
-    const panel=document.createElement('div');panel.id='route-plan-controls';panel.setAttribute('role','group');panel.setAttribute('aria-label','动线示意图');panel.innerHTML=`<strong>动线规划</strong><button type="button" data-route-toggle aria-expanded="false">显示动线图</button><span class="route-choices" hidden></span><span class="route-desc" hidden>选择目的地；箭头从入户出发。仅为模型示意，需打开门；家具位置、门扇开合及实际通行净宽请现场核对，阳台有约20厘米地台。</span>`;
-    toolbar.insertAdjacentElement('afterend',panel);
-    const common=[[.76,6.66],[.82,5.3],[.98,4.10],[1.2,3.72],[2.93,3.72],[3.25,3.55]];
-    const branches={
-      '厨房':[[.76,6.66],[.82,5.3],[.98,4.55],[1.17,4.05]],
-      '客厅':common.concat([[4.05,3.35],[5.3,3.27],[6.05,3.27]]),
-      '主卧':common.concat([[3.31,3.12],[3.31,2.67],[3.30,2.48]]),
-      '卫生间':common.concat([[3.63,3.14],[4.8,3.14],[5.13,2.8],[5.13,2.2],[5.13,1.64],[5.05,1.44]]),
-      '中间房':common.concat([[3.6,3.14],[5.1,3.14],[6.35,3.14],[6.35,2.65],[6.35,2.32]]),
-      '小卧室':common.concat([[3.6,3.14],[5.1,3.14],[7.95,3.14],[8.05,2.65],[8.05,2.36]]),
-      '阳台':common.concat([[3.6,3.35],[5.1,3.25],[7.95,3.20],[9.0,3.25],[9.25,3.55],[9.5,3.75]])
-    };
-    const choices=panel.querySelector('.route-choices'),toggle=panel.querySelector('[data-route-toggle]'),desc=panel.querySelector('.route-desc');
-    for(const name of Object.keys(branches)){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.route=name;b.setAttribute('aria-pressed','false');choices.appendChild(b);}
-    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.id='route-plan-svg';svg.setAttribute('aria-hidden','true');svg.style.display='none';stage.appendChild(svg);
-    let enabled=false,current='客厅',raf=0;
-    const project=([x,z])=>{const v=app.camera.position.clone().set(x,.08,z).project(app.camera);return [(v.x+1)*stage.clientWidth/2,(1-v.y)*stage.clientHeight/2]};
-    const render=()=>{
-      if(!enabled)return;
-      const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h){raf=requestAnimationFrame(render);return;}
-      const points=branches[current].map(project),first=points[0],last=points.at(-1);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-      const d=points.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-      const label=(p,text,dy)=>`<g transform="translate(${p[0].toFixed(1)},${(p[1]+dy).toFixed(1)})"><rect x="-27" y="-12" width="54" height="24" rx="6" fill="#fff" stroke="#164f61"/><text text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="12" font-weight="700" fill="#164f61">${text}</text></g>`;
-      svg.innerHTML=`<defs><marker id="route-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#006b82"/></marker></defs><path d="${d}" fill="none" stroke="white" stroke-width="9" opacity=".9" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#006b82" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" marker-mid="url(#route-arrow)" marker-end="url(#route-arrow)"/><circle cx="${first[0]}" cy="${first[1]}" r="6" fill="#fff" stroke="#006b82" stroke-width="3"/>${label(first,'入户',-18)}${label(last,current,-18)}`;
-      raf=requestAnimationFrame(render);
-    };
-    function off(){enabled=false;cancelAnimationFrame(raf);svg.style.display='none';choices.hidden=true;desc.hidden=true;toggle.textContent='显示动线图';toggle.setAttribute('aria-expanded','false');}
-    function select(name){current=name;for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.route===name));}
-    toggle.addEventListener('click',()=>{if(enabled){off();return;}enabled=true;choices.hidden=false;desc.hidden=false;svg.style.display='';toggle.textContent='关闭动线图';toggle.setAttribute('aria-expanded','true');app.setView('plan');select(current);render();});
-    choices.addEventListener('click',e=>{const b=e.target.closest('button[data-route]');if(b){app.setView('plan');select(b.dataset.route);}});
-    root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(enabled&&b.dataset.view!=='plan')off();}));
-    window.apartmentRoutePlan={show:()=>toggle.click(),hide:off,routes:branches};
-    return true;
-  };
-  if(!mount()){let n=0;const id=setInterval(()=>{if(mount()||++n>600)clearInterval(id)},100);}
-})();
-
 // Apartment walking figure. Insert inside the existing module, after apartmentV5.
 (() => {
   const THREE = three_module_exports;
@@ -42115,9 +42061,7 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
     toggle.textContent=value?'退出行走':'人物行走'; toggle.setAttribute('aria-pressed',String(value));
     if(value) {
       app.modes.setMode('browse');
-      // Preserve the plan camera when a circulation route is already shown.
-      const routeShown = root.querySelector('[data-route-toggle]')?.getAttribute('aria-expanded') === 'true';
-      if(!routeShown){setView('overview');focus();}
+      setView('overview');focus();
     }
     else { for(const limb of limbs){limb.arm.rotation.x=0;limb.leg.rotation.x=0;} }
   }
