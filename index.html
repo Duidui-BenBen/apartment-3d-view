@@ -1261,7 +1261,7 @@ svg.lucide {
     <button class="btn" type="button" data-view="master-cabinet" aria-pressed="false">主卧柜体</button>
     <button class="btn" type="button" data-view="small-bedroom" aria-pressed="false">小卧室</button>
     <button class="btn" type="button" data-view="storage" aria-pressed="false">收纳墙</button>
-    <button class="btn" type="button" data-view="interior" aria-pressed="false">室内看层高</button><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">地毯配色 <select class="form-select" id="apt-rug-style" aria-label="地毯配色" style="width:auto;min-width:145px;padding:6px 28px 6px 8px"><option value="current">现有蓝灰色块</option><option value="terracotta">陶红暖米拼格</option><option value="blue">蓝白织纹格</option><option value="neutral">灰米几何细线</option></select></label>
+    <button class="btn" type="button" data-view="interior" aria-pressed="false">室内看层高</button> <button class="btn" type="button" data-view="interior-balcony" aria-pressed="false">室内看层高·阳台</button><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">地毯配色 <select class="form-select" id="apt-rug-style" aria-label="地毯配色" style="width:auto;min-width:145px;padding:6px 28px 6px 8px"><option value="current">现有蓝灰色块</option><option value="terracotta">陶红暖米拼格</option><option value="blue">蓝白织纹格</option><option value="neutral">灰米几何细线</option></select></label>
     <label class="form-check"><input class="form-check-input" id="apt-dims" type="checkbox"><span class="form-check-label">图纸尺寸</span></label>
     <label class="form-check"><input class="form-check-input" id="apt-custom-dims" type="checkbox" checked><span class="form-check-label">自定义尺寸</span></label>
     <label class="form-check"><input class="form-check-input" id="apt-master-inside" type="checkbox"><span class="form-check-label">查看主卧柜内</span></label>
@@ -35041,7 +35041,7 @@ function createAnnotations({ THREE, root: root2, model: model2, caps: caps2, can
       if (!n || typeof n.id !== "string" || ids.has(n.id) || typeof n.text !== "string" || !n.text.trim() || !Array.isArray(n.point) || n.point.length !== 3 || !n.point.every(Number.isFinite)) continue;
       if (n.point[0] < -0.5 || n.point[0] > 11 || n.point[1] < -0.5 || n.point[1] > 4 || n.point[2] < -1 || n.point[2] > 8) continue;
       const clean = { id: n.id.slice(0, 80), number: Math.max(1, Math.floor(Number(n.number) || valid.length + 1)), point: n.point.map((v) => +v.toFixed(4)), target: String(n.target || "\u6A21\u578B\u4F4D\u7F6E").slice(0, 80), text: n.text.slice(0, 500) };
-      if (n.camera && ["position", "target"].every((k) => Array.isArray(n.camera[k]) && n.camera[k].length === 3 && n.camera[k].every(Number.isFinite)) && Number.isFinite(n.camera.zoom)) clean.camera = { view: ["overview", "plan", "living", "kitchen", "interior", "balcony", "balcony-living", "bathroom", "storage", "master", "master-cabinet", "small-bedroom"].includes(n.camera.view) ? n.camera.view : "overview", position: n.camera.position, target: n.camera.target, zoom: Math.min(4, Math.max(0.55, n.camera.zoom)) };
+      if (n.camera && ["position", "target"].every((k) => Array.isArray(n.camera[k]) && n.camera[k].length === 3 && n.camera[k].every(Number.isFinite)) && Number.isFinite(n.camera.zoom)) clean.camera = { view: ["overview", "plan", "living", "kitchen", "interior", "interior-balcony", "balcony", "balcony-living", "bathroom", "storage", "master", "master-cabinet", "small-bedroom"].includes(n.camera.view) ? n.camera.view : "overview", position: n.camera.position, target: n.camera.target, zoom: Math.min(4, Math.max(0.55, n.camera.zoom)) };
       ids.add(clean.id);
       valid.push(clean);
     }
@@ -41557,9 +41557,12 @@ var kitchenStripedCurtainDoor;
  rod(g,[x,top+0.018,zCenter-width/2-0.015],[x,top+0.018,zCenter+width/2+0.015],0.008,M.chrome).name='餐厨门帘挂杆';
  const pw=(width-gap)/2;
  for(let i=0;i<2;i++){
-  // Pointed fabric silhouette v1: each panel has a rectangular body and a downward triangular hem.
+  // Pointed striped curtain with balcony interior view v1: preserve the fabric silhouette.
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
   const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,512,512);
+  // Vertical yarn stripes continue through the entire pointed hem using the panel UVs.
+  c.fillStyle='#193e6b'; for(const [left,w] of [[25,18],[107,28],[207,16],[300,27],[397,18],[480,20]]) c.fillRect(left,0,w,512);
+  c.fillStyle='#b54d3d'; for(const [left,w] of [[68,7],[257,8],[445,7]]) c.fillRect(left,0,w,512);
   c.strokeStyle='rgba(112,99,79,.035)';c.lineWidth=1;
   for(let yy=0;yy<512;yy+=5){c.beginPath();c.moveTo(0,yy);c.lineTo(512,yy);c.stroke();}
   for(let xx=0;xx<512;xx+=7){c.beginPath();c.moveTo(xx,0);c.lineTo(xx,512);c.stroke();}
@@ -41764,13 +41767,13 @@ function updateWallDisplay() {
   root.querySelector("#apt-walls").checked = fullWalls;
   root.querySelector("#apt-exterior").checked = showExterior;
   const wallStatus = (showExterior ? "\u5899\u58C1\u534A\u900F\u660E" : "\u5916\u5899\u5DF2\u9690\u85CF \xB7 \u5185\u5899\u534A\u900F\u660E") + (detailRegions[view] ? " \xB7 \u5C40\u90E8\u5256\u5207\u9884\u89C8" : "");
-  root.querySelector("#apt-height-status").textContent = fullWalls ? `\u4E2D\u95F4\u5C0F\u623F\u95F4\u3001\u536B\u751F\u95F4\u53CA\u5916\u7F6E\u6D17\u624B\u53F0\u51C0\u9AD8 2400 mm \xB7 \u5176\u4ED6\u533A\u57DF 2700 mm \xB7 ${wallStatus}${view === "interior" ? " \xB7 \u773C\u9AD8 1620 mm" : ""}` : `${wallStatus} \xB7 \u5256\u5207\u5C55\u793A\uFF1B\u4E2D\u95F4\u5C0F\u623F\u95F4\u3001\u536B\u751F\u95F4\u53CA\u5916\u7F6E\u6D17\u624B\u53F0\u51C0\u9AD8 2400 mm\uFF0C\u5176\u4ED6\u533A\u57DF 2700 mm`;
+  root.querySelector("#apt-height-status").textContent = fullWalls ? `\u4E2D\u95F4\u5C0F\u623F\u95F4\u3001\u536B\u751F\u95F4\u53CA\u5916\u7F6E\u6D17\u624B\u53F0\u51C0\u9AD8 2400 mm \xB7 \u5176\u4ED6\u533A\u57DF 2700 mm \xB7 ${wallStatus}${(view === "interior" || view === "interior-balcony") ? " \xB7 \u773C\u9AD8 1620 mm" : ""}` : `${wallStatus} \xB7 \u5256\u5207\u5C55\u793A\uFF1B\u4E2D\u95F4\u5C0F\u623F\u95F4\u3001\u536B\u751F\u95F4\u53CA\u5916\u7F6E\u6D17\u624B\u53F0\u51C0\u9AD8 2400 mm\uFF0C\u5176\u4ED6\u533A\u57DF 2700 mm`;
   updateCaps();
 }
 function setView(which) {
   view = which;
   updateDetailClip();
-  camera = (which === "interior" || which === "balcony-living") ? roomCamera : planCamera;
+  camera = (which === "interior" || which === "interior-balcony" || which === "balcony-living") ? roomCamera : planCamera;
   if (camera === roomCamera) { camera.fov = which === "balcony-living" ? 60 : 67; camera.updateProjectionMatrix(); }
   controls.object = camera;
   annotationUI?.setCamera(camera);
@@ -41779,6 +41782,11 @@ function setView(which) {
     fullWalls = true;
     target = [8.9, 1.48, 4.04];
     pos = [3.2, 1.62, 4.04];
+    span = 6;
+  } else if (which === "interior-balcony") {
+    fullWalls = true;
+    target = [4.1, 1.48, 4.24];
+    pos = [9.32, 1.62, 4.24];
     span = 6;
   } else if (which === "balcony-living") {
     fullWalls = true;
@@ -42172,7 +42180,7 @@ function animate(t) {
   controls.update();
   ground.visible = camera.position.y > -0.18;
   dimensions.visible = showDims;
-  heightGuide.visible = fullWalls && view !== "plan" && view !== "interior";
+  heightGuide.visible = fullWalls && view !== "plan" && view !== "interior" && view !== "interior-balcony";
   for (const l of labelItems) {
     const v = l.p.clone().project(camera);
     l.el.style.left = `${(v.x * 0.5 + 0.5) * stage.clientWidth}px`;
