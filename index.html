@@ -1260,7 +1260,7 @@ svg.lucide {
     <button class="btn" type="button" data-view="master-cabinet" aria-pressed="false">主卧柜体</button>
     <button class="btn" type="button" data-view="small-bedroom" aria-pressed="false">小卧室</button>
     <button class="btn" type="button" data-view="storage" aria-pressed="false">收纳墙</button>
-    <button class="btn" type="button" data-view="interior" aria-pressed="false">室内看层高</button>
+    <button class="btn" type="button" data-view="interior" aria-pressed="false">室内看层高</button><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">地毯配色 <select class="form-select" id="apt-rug-style" aria-label="地毯配色" style="width:auto;min-width:145px;padding:6px 28px 6px 8px"><option value="current">现有蓝灰色块</option><option value="terracotta">陶红暖米拼格</option><option value="blue">蓝白织纹格</option><option value="neutral">灰米几何细线</option></select></label>
     <label class="form-check"><input class="form-check-input" id="apt-dims" type="checkbox"><span class="form-check-label">图纸尺寸</span></label>
     <label class="form-check"><input class="form-check-input" id="apt-custom-dims" type="checkbox" checked><span class="form-check-label">自定义尺寸</span></label>
     <label class="form-check"><input class="form-check-input" id="apt-master-inside" type="checkbox"><span class="form-check-label">查看主卧柜内</span></label>
@@ -41181,6 +41181,30 @@ inspect(pendant, "\u9910\u684C\u540A\u706F", "\u706F\u7F69 \xD8360 \xD7 250", "\
 pendant.userData.editorIdentityId = "m-zeix03";
 cabinet(furniture, 2.2125, 4.96, 1.375, 0.66, 0.73, M.ivory);
 var rug = rounded(furniture, 6.8, 0.024, 3.95, 2.75, 0.018, 1.75, mat("#ffffff", 1, { map: texture("rug") }), 0.012, "\u5730\u6BEF_2750x1750");
+const rugSampleCache = {current:rug.material.map};
+function makeRugSample(name) {
+  const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d');
+  if(name==='terracotta') {
+    const colors=['#b8735f','#d4b39b','#867967','#ddc9b4','#eee6d9','#a65d4c','#a18e79','#c68e76','#e6d6bf'];
+    const xs=[0,215,385,512], ys=[0,180,365,512];
+    for(let row=0;row<3;row++) for(let col=0;col<3;col++) {g.fillStyle=colors[row*3+col];g.fillRect(xs[col],ys[row],xs[col+1]-xs[col],ys[row+1]-ys[row]);}
+  } else if(name==='blue') {
+    g.fillStyle='#e7e3da';g.fillRect(0,0,512,512);
+    for(let row=0;row<6;row++)for(let col=0;col<8;col++)if((row+col)%2===0){g.fillStyle=(row+col)%4===0?'#648294':'#7793a0';g.fillRect(col*64,row*512/6,64,512/6+1)}
+    g.strokeStyle='rgba(44,72,89,.18)';g.lineWidth=1;for(let x=0;x<=512;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,512);g.stroke()}for(let y=0;y<=512;y+=512/6){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}
+  } else {
+    g.fillStyle='#c3c5bd';g.fillRect(0,0,225,250);g.fillStyle='#eee9df';g.fillRect(225,0,287,250);g.fillStyle='#e8e1d5';g.fillRect(0,250,225,262);g.fillStyle='#b6bcb6';g.fillRect(225,250,287,262);
+    g.strokeStyle='#526d7a';g.lineWidth=6;g.beginPath();g.moveTo(225,0);g.lineTo(225,512);g.stroke();g.strokeStyle='#aa695b';g.lineWidth=5;g.beginPath();g.moveTo(0,250);g.lineTo(512,250);g.stroke();
+  }
+  let rs=21436587;const next=()=>{rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296};
+  for(let i=0;i<28000;i++){const v=next()>.5?255:30;g.fillStyle='rgba('+v+','+v+','+v+','+(0.02+next()*.055)+')';g.fillRect(next()*512,next()*512,.5+next(),.8+next()*3)}
+  const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+}
+const rugSelector=document.querySelector('#apt-rug-style'),rugSelectionKey='apartment-rug-style-20261223';
+function applyRugStyle(style){if(!['current','terracotta','blue','neutral'].includes(style))style='current';if(!rugSampleCache[style])rugSampleCache[style]=makeRugSample(style);rug.material.map=rugSampleCache[style];rug.material.needsUpdate=true;rugSelector.value=style;try{localStorage.setItem(rugSelectionKey,style)}catch(_){}}
+rugSelector.addEventListener('change',()=>applyRugStyle(rugSelector.value));
+try{applyRugStyle(localStorage.getItem(rugSelectionKey)||'current')}catch(_){applyRugStyle('current')}
+
 var sofa = group("\u6C99\u53D1_2000x900", 6.78, 4.5);
 inspect(sofa, "\u6C99\u53D1", "2000 \xD7 900");
 rounded(sofa, 0, 0.24, 0, 1.88, 0.22, 0.79, M.leather, 0.045);
