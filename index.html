@@ -41558,13 +41558,33 @@ var kitchenStripedCurtainDoor;
  for(let i=0;i<2;i++){
   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1120;
   const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,1200,1120);
-  // Warm linen ground with an asymmetric rhythm of full-height stripes.
-  // Both panels keep generous unprinted space and a restrained Bauhaus palette.
-  c.fillStyle='#f1ede2';c.fillRect(0,0,1200,1120);
-  const stripes=i===0
-   ? [[105,58,'#174c8f'],[210,19,'#174c8f'],[250,20,'#a74438'],[436,112,'#174c8f'],[754,38,'#174c8f'],[810,18,'#a74438'],[1025,62,'#174c8f']]
-   : [[105,62,'#174c8f'],[315,18,'#a74438'],[352,38,'#174c8f'],[650,112,'#174c8f'],[950,20,'#a74438'],[990,19,'#174c8f'],[1036,58,'#174c8f']];
-  for(const [x,w,color] of stripes){c.fillStyle=color;c.fillRect(x,0,w,1120);}
+  // Fresh Bauhaus composition: rhythmic striped linen and a few offset geometric accents.
+  c.fillStyle='#f2eddf';c.fillRect(0,0,1200,1120);
+  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+  // Coordinates account for the physically wide two-piece curtain; keep shapes balanced.
+  if(i===0){
+   rect(80,0,34,1120,'#193d73');
+   rect(137,0,16,1120,'#193d73');
+   rect(308,0,100,1120,'#1a4f92');
+   rect(441,0,15,1120,'#a94232');
+   rect(676,0,32,1120,'#193d73');
+   rect(930,0,75,1120,'#a94232');
+   rect(1035,0,18,1120,'#193d73');
+   // Muted yellow disc and red short stroke create one visual focal point.
+   c.fillStyle='#d6a933';c.beginPath();c.ellipse(570,405,62,118,0,0,Math.PI*2);c.fill();
+   rect(538,703,156,36,'#a94232');
+  }else{
+   rect(110,0,20,1120,'#193d73');
+   rect(158,0,74,1120,'#a94232');
+   rect(394,0,31,1120,'#193d73');
+   rect(620,0,16,1120,'#a94232');
+   rect(667,0,103,1120,'#1a4f92');
+   rect(950,0,18,1120,'#193d73');
+   rect(993,0,35,1120,'#193d73');
+   // A small blue disc counterbalances the left panel without mirroring it.
+   c.fillStyle='#1a4f92';c.beginPath();c.ellipse(525,718,53,101,0,0,Math.PI*2);c.fill();
+   rect(335,300,125,34,'#d6a933');
+  }
   // Quiet fabric texture over both ground and pigment, not a printed grid.
   c.strokeStyle='rgba(112,99,79,.035)';c.lineWidth=1;
   for(let yy=0;yy<1120;yy+=5){c.beginPath();c.moveTo(0,yy);c.lineTo(1200,yy);c.stroke();}
