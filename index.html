@@ -41552,45 +41552,33 @@ root.querySelector("#apt-master-inside").checked = showMasterInside;
 // Two-piece linen-toned Bauhaus curtain on the living-room side of the kitchen opening.
 var kitchenStripedCurtainDoor;
 {
- const g=new Group(); g.name='餐厨包豪斯几何门帘'; model.add(g);
+ const g=new Group(); g.name='餐厨尖角门帘'; model.add(g);
  const x=3.105,zCenter=4.045,width=2.47,top=2.32,drop=0.60,gap=0.02;
  rod(g,[x,top+0.018,zCenter-width/2-0.015],[x,top+0.018,zCenter+width/2+0.015],0.008,M.chrome).name='餐厨门帘挂杆';
  const pw=(width-gap)/2;
  for(let i=0;i<2;i++){
-  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1120;
-  const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,1200,1120);
-  // Square and triangle Bauhaus curtain composition v1.
-  c.fillStyle='#f2eddf';c.fillRect(0,0,1200,1120);
-  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-  const triangle=(points,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);c.closePath();c.fill()};
-  // Panel aspect ratio is about 2:1: heights in canvas coordinates compensate,
-  // so the printed squares remain square when mapped onto the fabric.
-  if(i===0){
-   rect(110,238,188,384,'#194b86');
-   triangle([[400,740],[562,410],[724,740]],'#b94030');
-   rect(865,242,104,212,'#d9ae3d');
-   c.strokeStyle='#273747';c.lineWidth=17;c.strokeRect(861,234,104,212);
-   triangle([[910,697],[1058,697],[984,546]],'#234365');
-  }else{
-   triangle([[112,330],[276,664],[440,330]],'#1e4e89');
-   rect(550,420,176,359,'#b94030');
-   rect(868,225,100,204,'#d9ae3d');
-   c.strokeStyle='#283c4f';c.lineWidth=16;c.strokeRect(865,219,100,204);
-   triangle([[916,703],[1060,703],[988,556]],'#1c3d68');
-  }
-  // Quiet fabric texture over both ground and pigment, not a printed grid.
+  // Pointed fabric silhouette v1: each panel has a rectangular body and a downward triangular hem.
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+  const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,512,512);
   c.strokeStyle='rgba(112,99,79,.035)';c.lineWidth=1;
-  for(let yy=0;yy<1120;yy+=5){c.beginPath();c.moveTo(0,yy);c.lineTo(1200,yy);c.stroke();}
-  for(let xx=0;xx<1200;xx+=7){c.beginPath();c.moveTo(xx,0);c.lineTo(xx,1120);c.stroke();}
+  for(let yy=0;yy<512;yy+=5){c.beginPath();c.moveTo(0,yy);c.lineTo(512,yy);c.stroke();}
+  for(let xx=0;xx<512;xx+=7){c.beginPath();c.moveTo(xx,0);c.lineTo(xx,512);c.stroke();}
   const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;
   const material=new MeshStandardMaterial({map:tex,side:DoubleSide,roughness:1});
   const geo=new PlaneGeometry(pw,drop,64,16),pos=geo.attributes.position;
-  for(let p=0;p<pos.count;p++)pos.setZ(p,0.010*Math.cos((pos.getX(p)+pw/2)*Math.PI*10/pw));
+  const pointHeight=0.20;
+  for(let p=0;p<pos.count;p++){
+   const px=pos.getX(p), py=pos.getY(p);
+   // Move only the hem upward at the edges; interpolate to keep the top level.
+   const hemRise=pointHeight*Math.abs(px)/(pw/2);
+   pos.setY(p,py+hemRise*(0.5-py/drop));
+   pos.setZ(p,0.010*Math.cos((px+pw/2)*Math.PI*10/pw));
+  }
   geo.computeVertexNormals();const panel=new Mesh(geo,material);panel.rotation.y=Math.PI/2;
   panel.position.set(x,top-drop/2,zCenter+(i?1:-1)*(pw+gap)/2);
   panel.name='餐厨几何门帘_'+(i?'右':'左');panel.castShadow=true;g.add(panel);
  }
- g.userData={label:'餐厨包豪斯几何门帘',source:'两片中开，宽约247厘米、下垂约60厘米，餐厨门洞客厅侧；示意尺寸，现场需核对净空及移门轨迹'};
+ g.userData={label:'餐厨尖角门帘',source:'两片中开，宽约247厘米、下垂约60厘米，餐厨门洞客厅侧；示意尺寸，现场需核对净空及移门轨迹'};
  const panels=g.children.filter(o=>o.name.startsWith('餐厨几何门帘_'));
  const positions=panels.map(p=>p.position.z);
  let opened=false;
@@ -41601,7 +41589,7 @@ var kitchenStripedCurtainDoor;
    panel.position.z=positions[i]+(opened?(i?1:-1)*pw*0.4:0);
   });
  }
- kitchenStripedCurtainDoor={id:'curtain-kitchen-striped',label:'餐厨包豪斯几何门帘',object:g,setOpen,isOpen:()=>opened};
+ kitchenStripedCurtainDoor={id:'curtain-kitchen-striped',label:'餐厨尖角门帘',object:g,setOpen,isOpen:()=>opened};
 }
 
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
