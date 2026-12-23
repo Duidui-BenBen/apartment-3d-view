@@ -1305,7 +1305,7 @@ svg.lucide {
       <div id="apt-edit-error" role="alert" hidden></div>
     </form>
     <label class="form-check"><input class="form-check-input" id="apt-edit-snap" type="checkbox" checked><span class="form-check-label">拖动吸附 10 mm</span></label>
-    <label class="form-check"><input class="form-check-input" id="apt-edit-collision" type="checkbox"><span class="form-check-label">家具拖动防碰撞（试用）</span></label><p class="text-small text-muted">仅鼠标拖动主要桌椅、床及活动柜时生效，墙体和主要家具按包围盒估算；暂不检测门。数字输入、旋转、缩放及复制不受限制。</p>
+    <label class="form-check"><input class="form-check-input" id="apt-edit-collision" type="checkbox" checked><span class="form-check-label">家具移动防碰撞</span></label><p class="text-small text-muted">默认开启；鼠标拖动及位置输入会检测墙体和主要家具，碰撞范围按包围盒估算。旋转、缩放、复制及门的开合暂不检测。已有重叠可向外移出。</p>
     <div class="viz-row"><button class="btn" id="apt-edit-undo" type="button" disabled>撤销</button><button class="btn" id="apt-edit-redo" type="button" disabled>重做</button><button class="btn" id="apt-edit-export" type="button">导出方案</button><button class="btn" id="apt-edit-import" type="button">导入方案</button></div>
     <input id="apt-edit-file" type="file" accept=".json,application/json" hidden>
     <p class="text-small" id="apt-edit-compat" role="status" hidden></p>
@@ -37367,9 +37367,18 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     });
     return b;
   }
-  // Optional approximate collision for a small, explicit set of movable objects.
-  // Keep editing backwards-compatible: this feature is off by default.
-  const movableCollisionNames = /^(蓝色餐桌|红色圆形折叠餐桌|包豪斯餐椅 [12]|书桌椅|茶几|樱桃木玻璃柜|主卧书桌|小卧室桌台|主卧储物床|小卧室储物床|包豪斯半高储物儿童床)(（复制）)?$/;
+  // Use whole-object approximate bounding boxes for substantial furnishings.
+  function isCollisionFurniture(r) {
+    if (r.category !== '家具') return false;
+    const name = r.label.replace(/（复制）+$/, '');
+    if (/地毯|地砖|窗帘|吊灯|落地灯|挂画|层板|洞洞板|秋千|活动区|龙头|燃气灶|油烟机|热水器|挂收纳/.test(name)) return false;
+    return /桌|椅|凳|床|柜|茶几|沙发|冰箱|洗衣机|马桶|垃圾桶|收纳箱/.test(name);
+  }
+  function isCollisionObstacle(r) {
+    if (isCollisionFurniture(r)) return true;
+    return (r.category === '建筑' && /^(墙体|墙体构件|玻璃砖|厨房烟道及过道珐琅板|阳台木制地台|攀岩柱)$/.test(r.label)) ||
+      (r.category === '装修' && /^(玻璃砖窗下墙|玻璃砖窗上墙|卫生间窗下墙|主卧飘窗|卧室2飘窗|阳台半墙与上部玻璃)$/.test(r.label));
+  }
   function collisionBox(r) {
     return bounds(r.replacement || r.original, false, false);
   }
@@ -37380,10 +37389,10 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     return x > 0 && y > 0 && z > 0 ? x*y*z : 0;
   }
   function collisionBegin(r) {
-    if (!$('#apt-edit-collision').checked || !movableCollisionNames.test(r.label)) return null;
+    if (!$('#apt-edit-collision').checked || !isCollisionFurniture(r)) return null;
     model2.updateMatrixWorld(true);
     const box = collisionBox(r); if (box.isEmpty()) return null;
-    const obstacles = records.filter(o => o !== r && o.exists && !o.deleted && (movableCollisionNames.test(o.label) || (o.category === '建筑' && /^(墙体|玻璃砖|厨房烟道及过道珐琅板)$/.test(o.label)) || /^(厨房 A 面水槽地柜|厨房 B 面地柜|餐边地柜|镜面对开门鞋柜|阳台隐框镜面柜)$/.test(o.label))).map(o => collisionBox(o)).filter(b => !b.isEmpty());
+    const obstacles = records.filter(o => o !== r && o.exists && !o.deleted && isCollisionObstacle(o)).map(o => collisionBox(o)).filter(b => !b.isEmpty());
     return {box, obstacles, scores:obstacles.map(b => overlapVolume(box,b))};
   }
   function collisionMove(info, delta) {
@@ -37839,6 +37848,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     const result = collisionMove(drag.collision, target.clone().sub(current));
     const allowed = current.add(result.delta);
     drag.r.wrapper.position.copy(drag.r.wrapper.parent.worldToLocal(allowed));
+    drag.blocked = result.blocked;
     if (result.blocked) say('碰到墙或家具，已停止；这是包围盒近似检测。');
     drag.moved = true;
     helperDirty = true;
@@ -37866,6 +37876,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       controls2.enabled = true;
       if (canvas2.hasPointerCapture(e.pointerId)) canvas2.releasePointerCapture(e.pointerId);
       commit(d.before);
+      if (d.blocked) say('碰到墙或家具，已停止；这是包围盒近似检测。');
       return;
     }
     if (candidate && !candidate.moved) {
@@ -37922,8 +37933,14 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     s.finish = field("finish").value;
     try {
       validate({ [r.id]: s });
+      const info = collisionBegin(r);
+      const from = r.wrapper.getWorldPosition(new THREE.Vector3());
+      const requested = r.wrapper.parent.localToWorld(new THREE.Vector3().fromArray(s.p));
+      const move = collisionMove(info, requested.sub(from));
+      s.p = vec(r.wrapper.parent.worldToLocal(from.add(move.delta)));
       applyRecord(r, s);
       commit(before);
+      if (move.blocked) say('移动遇到墙体或家具，已停在碰撞前。范围为近似包围盒。');
     } catch (err) {
       fail(err.message);
     }
@@ -37943,7 +37960,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     tool = value;
     for (const name of ["select", "move", "scale", "rotate"]) $("#apt-tool-" + name).setAttribute("aria-pressed", String(name === tool));
     syncTransform();
-    say(tool === "select" ? "\u70B9\u51FB\u6A21\u5757\u9009\u4E2D\uFF0C\u62D6\u52A8\u753B\u9762\u65CB\u8F6C\u89C6\u89D2\u3002" : tool === "move" ? "\u9F20\u6807\u62D6\u52A8\u6A21\u5757\u79FB\u52A8\uFF1B\u89E6\u5C4F\u53EF\u8F93\u5165\u4F4D\u7F6E\uFF0C\u6216\u62D6\u52A8\u753B\u9762\u6D4F\u89C8\u3002" : tool === "scale" ? "\u62D6\u52A8\u5F69\u8272\u8F74\u62C9\u4F38\uFF1B\u4E2D\u5FC3\u624B\u67C4\u53EF\u7B49\u6BD4\u7F29\u653E\u3002" : "\u62D6\u52A8\u5F69\u8272\u5706\u73AF\u65CB\u8F6C\uFF1B\u4E5F\u53EF\u8F93\u5165\u4E09\u8F74\u89D2\u5EA6\u3002");
+    say(tool === "select" ? "\u70B9\u51FB\u6A21\u5757\u9009\u4E2D\uFF0C\u62D6\u52A8\u753B\u9762\u65CB\u8F6C\u89C6\u89D2\u3002" : tool === "move" ? "鼠标拖动家具移动，默认启用碰撞；触屏可输入位置或拖动画面浏览。" : tool === "scale" ? "\u62D6\u52A8\u5F69\u8272\u8F74\u62C9\u4F38\uFF1B\u4E2D\u5FC3\u624B\u67C4\u53EF\u7B49\u6BD4\u7F29\u653E\u3002" : "\u62D6\u52A8\u5F69\u8272\u5706\u73AF\u65CB\u8F6C\uFF1B\u4E5F\u53EF\u8F93\u5165\u4E09\u8F74\u89D2\u5EA6\u3002");
   }
   for (const name of ["select", "move", "scale", "rotate"]) $("#apt-tool-" + name).addEventListener("click", () => setTool(name));
   transform.addEventListener("mouseDown", () => {
