@@ -41558,16 +41558,21 @@ var kitchenStripedCurtainDoor;
  for(let i=0;i<2;i++){
   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1120;
   const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,1200,1120);
-  // Gentle weave and restrained, asymmetric Bauhaus shapes.
-  c.fillStyle='#eee9dc';c.fillRect(0,0,1200,1120);
+  // Woven warm-white cotton with an intentionally asymmetric composition.
+  c.fillStyle='#f1ede2';c.fillRect(0,0,1200,1120);
   c.strokeStyle='rgba(112,99,79,.035)';c.lineWidth=1;
   for(let yy=0;yy<1120;yy+=5){c.beginPath();c.moveTo(0,yy);c.lineTo(1200,yy);c.stroke();}
   for(let xx=0;xx<1200;xx+=7){c.beginPath();c.moveTo(xx,0);c.lineTo(xx,1120);c.stroke();}
   if(i===0){
-   c.fillStyle='#234a7a';c.beginPath();c.ellipse(535,610,115,230,0,0,Math.PI*2);c.fill();
-   c.fillRect(650,690,190,24);
+   c.fillStyle='#174c8f';c.beginPath();c.ellipse(570,555,252,490,0,0,Math.PI*2);c.fill();
+   c.fillStyle='#f1ede2';c.fillRect(260,500,615,35);
+   c.fillStyle='#ac4436';c.fillRect(650,480,420,83);
+   c.fillStyle='#25282a';c.fillRect(197,825,230,22);
   }else{
-   c.fillStyle='#a73e35';c.beginPath();c.arc(450,620,28,0,Math.PI*2);c.fill();
+   c.strokeStyle='#272b2d';c.lineWidth=18;c.strokeRect(185,245,430,595);
+   c.fillStyle='#ce9f2c';c.beginPath();c.ellipse(790,684,138,270,0,0,Math.PI*2);c.fill();
+   c.fillStyle='#ac4436';c.fillRect(185,822,430,44);
+   c.fillStyle='#174c8f';c.fillRect(700,280,250,34);
   }
   const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;
   const material=new MeshStandardMaterial({map:tex,side:DoubleSide,roughness:1});
