@@ -41337,17 +41337,22 @@ cyl(table, 0.25, 0.408, 0.08, 0.045, 0.045, 0.075, M.blue);
 plant(table, 0.17, 0.39, -0.08, 0.28);
 var arcLamp = group("\u5BA2\u5385\u9493\u9C7C\u843D\u5730\u706F", 8.25, 4.87);
 inspect(arcLamp, "\u5BA2\u5385\u9493\u9C7C\u843D\u5730\u706F", "\u7EA6 600 \xD7 440 \xD7 1950", "\u9020\u578B\u548C\u5C3A\u5BF8\u6309\u6548\u679C\u6682\u62DF");
-cyl(arcLamp, 0, 0.025, 0, 0.19, 0.19, 0.05, M.chrome);
+// Dedicated stainless finish, shared by no other object.
+var fishingSteel = new MeshStandardMaterial({ color: "#c1c8ca", metalness: 0.92, roughness: 0.27, envMapIntensity: 1.2 });
+var fishingSteelEdge = new MeshStandardMaterial({ color: "#d4d9d9", metalness: 0.98, roughness: 0.18, envMapIntensity: 1.2 });
+cyl(arcLamp, 0, 0.025, 0, 0.19, 0.19, 0.05, fishingSteel);
+cyl(arcLamp, 0, 0.052, 0, 0.13, 0.17, 0.012, fishingSteelEdge);
 var lampCurve = new CubicBezierCurve3(
   new Vector3(0, 0.05, 0),
   new Vector3(0, 1.9, 0),
   new Vector3(-0.05, 2.05, 0),
   new Vector3(-0.6, 1.84, 0)
 );
-mesh(new TubeGeometry(lampCurve, 48, 0.012, 10, false), M.chrome, arcLamp, 0, 0, 0);
-var lampShade = mesh(new SphereGeometry(0.22, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), M.ivory, arcLamp, -0.6, 1.7, 0);
+mesh(new TubeGeometry(lampCurve, 48, 0.012, 10, false), fishingSteelEdge, arcLamp, 0, 0, 0);
+var lampShade = mesh(new SphereGeometry(0.22, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), fishingSteel, arcLamp, -0.6, 1.7, 0);
 lampShade.scale.y = 0.64;
-cyl(arcLamp, -0.6, 1.7, 0, 0.213, 0.213, 0.012, M.chrome);
+cyl(arcLamp, -0.6, 1.841, 0, 0.025, 0.031, 0.018, fishingSteelEdge);
+cyl(arcLamp, -0.6, 1.7, 0, 0.22, 0.22, 0.012, fishingSteelEdge);
 cyl(arcLamp, -0.6, 1.692, 0, 0.19, 0.19, 6e-3, M.light);
 var balconyFit = { x0: 8.93, x1: 10.215, z0: 3.34, z1: 5.29, height: 0.2, cabinetHeight: 2.48 };
 var deckWidth = balconyFit.x1 - balconyFit.x0;
