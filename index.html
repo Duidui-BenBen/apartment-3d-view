@@ -41310,11 +41310,11 @@ function intervalAccentMaterial(length) {
   const tex = new CanvasTexture(accentCanvas);
   tex.colorSpace = SRGBColorSpace;
   tex.wrapS = RepeatWrapping;
-  tex.repeat.set(length / 0.07, 1);
+  tex.repeat.set(length / 0.04, 1);
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return clipMat(mat('#ffffff', 0.78, {map: tex, transparent: true, alphaTest: 0.5, depthWrite: false}));
 }
-const accentThickness = 0.003, accentHeight = 0.04;
+const accentThickness = 0.003, accentHeight = 0.03;
 for (const beamName of ['餐厨门上横梁', '客厅靠房间一侧吊顶梁', '窗前横梁', '卧室1门头梁']) {
   const beam = photoUpdate.beams.find((item) => item.name === beamName);
   if (!beam) continue;
