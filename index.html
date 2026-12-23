@@ -39009,14 +39009,33 @@ function createBalconyBlindDoors({ model: model2 }) {
   return ["\u9633\u53F0\u7AEF\u7A97\u84DD\u8272\u767E\u53F6", "\u9633\u53F0\u4FA7\u7A97\u84DD\u8272\u767E\u53F6"].map((name) => balconyBlindEntries.get(model2.getObjectByName(name))).filter(Boolean);
 }
 
+// Retain every saved transform and other edit; migrate only the egg bin appearance once.
+try {
+  const eggEditKey = "apartment-phone-ITIJrzmF6nr9q3V90pCjYn_V-apartment-v6-module-edits-v1";
+  const eggSteelMarker = eggEditKey + "-egg-steel-v1";
+  if (!localStorage.getItem(eggSteelMarker)) {
+    const raw = localStorage.getItem(eggEditKey);
+    if (raw) {
+      const data = JSON.parse(raw);
+      const egg = data?.version === 1 && data.edits?.["living-dinosaur-egg-bin"];
+      if (egg) {
+        egg.color = null;
+        egg.finish = "original";
+        localStorage.setItem(eggEditKey, JSON.stringify(data));
+      }
+    }
+    localStorage.setItem(eggSteelMarker, "1");
+  }
+} catch (error) { console.warn("Egg bin appearance migration failed", error); }
+
 // tmp/render-native-stage/dinosaur-egg-bin.js?v=yellow-v1
 function createDinosaurEggBin({ THREE, furniture: furniture2, inspect: inspect2, x = 3.5, z = 4.45 }) {
   const bin = new THREE.Group();
   bin.name = "\u5BA2\u5385\u6050\u9F99\u86CB\u5783\u573E\u6876";
   bin.position.set(x, 0, z);
   furniture2.add(bin);
-  const shell = new THREE.MeshStandardMaterial({ color: 15845376, roughness: 0.34, metalness: 0.04 });
-  const seam = new THREE.MeshStandardMaterial({ color: 15845376, roughness: 0.65 });
+  const shell = new THREE.MeshStandardMaterial({ color: 0xb9c0c2, roughness: 0.3, metalness: 0.72 });
+  const seam = new THREE.MeshStandardMaterial({ color: 0xaeb7b9, roughness: 0.32, metalness: 0.72 });
   const dark = new THREE.MeshStandardMaterial({ color: 1843236, roughness: 0.55 });
   const white = new THREE.MeshStandardMaterial({ color: 16119021, roughness: 0.5 });
   const red = new THREE.MeshStandardMaterial({ color: 14100264, roughness: 0.5 });
