@@ -41346,7 +41346,7 @@ root.querySelector("#apt-master-inside").checked = showMasterInside;
 var kitchenStripedCurtainDoor;
 {
  const g=new Group(); g.name='餐厨蓝白条纹门帘'; model.add(g);
- const x=3.105,zCenter=4.045,width=2.47,top=2.32,drop=1.15,gap=0.02;
+ const x=3.105,zCenter=4.045,width=2.47,top=2.32,drop=0.60,gap=0.02;
  rod(g,[x,top+0.018,zCenter-width/2-0.015],[x,top+0.018,zCenter+width/2+0.015],0.008,M.chrome).name='餐厨门帘挂杆';
  const pw=(width-gap)/2;
  for(let i=0;i<2;i++){
@@ -41361,7 +41361,7 @@ var kitchenStripedCurtainDoor;
   panel.position.set(x,top-drop/2,zCenter+(i?1:-1)*(pw+gap)/2);
   panel.name='餐厨条纹门帘_'+(i?'右':'左');panel.castShadow=true;g.add(panel);
  }
- g.userData={label:'餐厨蓝白条纹门帘',source:'两片中开，宽约247厘米、下垂约115厘米，餐厨门洞客厅侧；示意尺寸，现场需核对净空及移门轨迹'};
+ g.userData={label:'餐厨蓝白条纹门帘',source:'两片中开，宽约247厘米、下垂约60厘米，餐厨门洞客厅侧；示意尺寸，现场需核对净空及移门轨迹'};
  const panels=g.children.filter(o=>o.name.startsWith('餐厨条纹门帘_'));
  const positions=panels.map(p=>p.position.z);
  let opened=false;
