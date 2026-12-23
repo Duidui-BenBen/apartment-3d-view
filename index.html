@@ -40658,25 +40658,17 @@ function texture(type) {
       ctx.stroke();
     }
   } else if (type === "rug") {
-    ctx.fillStyle = "#dfd4b6";
-    ctx.fillRect(0, 0, 512, 512);
-    const cols = ["#dfd4b6", "#c3a64f", "#333c3e", "#aab7b3", "#d8cdb5", "#b75e38"];
-    for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
-      const x = col * 103, y = row * 128;
-      ctx.fillStyle = cols[(col * 3 + row * 2) % cols.length];
-      ctx.fillRect(x, y, 103, 128);
-      ctx.strokeStyle = "rgba(239,230,207,.7)";
-      ctx.lineWidth = 2;
-      for (let k = 0; k < 128; k += 5) {
-        ctx.beginPath();
-        ctx.moveTo(x, y + k);
-        ctx.lineTo(x + 103, y + k);
-        ctx.stroke();
-      }
-    }
-    for (let i = 0; i < 1e4; i++) {
-      ctx.fillStyle = `rgba(255,255,255,${rand() * 0.25})`;
-      ctx.fillRect(rand() * 512, rand() * 512, 0.6, rand() * 5);
+    // Soft blue tonal blocks based on the supplied carpet reference.
+    ctx.fillStyle = "#6987a2"; ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "#829eaf"; ctx.fillRect(0, 0, 245, 245);
+    ctx.fillStyle = "#526d89"; ctx.fillRect(245, 0, 267, 245);
+    ctx.fillStyle = "#b1bec0"; ctx.fillRect(0, 245, 205, 267);
+    ctx.fillStyle = "#6887a1"; ctx.fillRect(205, 245, 307, 267);
+    ctx.fillStyle = "rgba(176,194,196,.25)"; ctx.fillRect(0, 105, 512, 26);
+    for (let i=0;i<17000;i++) {
+      const v = rand()>.5 ? 255 : 35;
+      ctx.fillStyle = 'rgba('+v+','+v+','+v+','+(0.025+rand()*0.08)+')';
+      ctx.fillRect(rand()*512,rand()*512,0.8+rand()*1.1,1+rand()*4);
     }
   } else {
     const base = type === "tile" ? 235 : type === "leather" ? 59 : type === "steel" ? 185 : type === "concrete" ? 179 : 218;
@@ -41275,6 +41267,31 @@ var kitchenWaterHeater = applyKitchenWaterHeater({ model, furniture, M, box, gro
 var redFoldingTable = createRedFoldingTable({ THREE: three_module_exports, furniture, box, rod, group, inspect, x: 1.65, z: 4 });
 var masterDrawing = applyMasterDrawing({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, master });
 var sofaCabinet = applyWoodCabinetInSofaPlace({ THREE: three_module_exports, sofa, M, wood: masterDrawing.cherry });
+// Bauhaus artwork mounted on the existing pegboard above the cherry cabinet.
+// Wall and cabinet remain in place; this is an optional removable wall decoration.
+{
+  const THREE = three_module_exports;
+  const artCanvas = document.createElement('canvas');
+  artCanvas.width = 400; artCanvas.height = 550;
+  const c = artCanvas.getContext('2d');
+  c.fillStyle = '#f3eee3'; c.fillRect(0, 0, 400, 550);
+  c.fillStyle = '#254f83'; c.beginPath(); c.arc(174, 187, 79, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#a83e36'; c.fillRect(203, 248, 81, 118);
+  c.fillStyle = '#d5ad4e'; c.fillRect(97, 382, 138, 16);
+  c.strokeStyle = '#28302f'; c.lineWidth = 6;
+  c.beginPath(); c.moveTo(105, 295); c.lineTo(300, 295); c.stroke();
+  c.beginPath(); c.arc(258, 188, 52, 0, Math.PI, true); c.stroke();
+  const artTexture = new THREE.CanvasTexture(artCanvas);
+  artTexture.colorSpace = THREE.SRGBColorSpace;
+  const print = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.53), new THREE.MeshBasicMaterial({map:artTexture, side:THREE.DoubleSide}));
+  print.name = '客厅包豪斯几何挂画画面';
+  print.position.set(6.78, 1.385, 5.18); print.rotation.y = Math.PI;
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.56, 0.018), new THREE.MeshStandardMaterial({color:'#343331',roughness:0.65}));
+  frame.name = '客厅包豪斯几何挂画细框'; frame.position.set(6.78,1.385,5.193);
+  furniture.add(frame, print);
+}
+
+
 var cabinetX = 6.78;
 var cabinetZ = 4.5;
 var cabinetAngle = 0;
@@ -41291,7 +41308,22 @@ try {
 } catch {
 }
 var seatOffset = new Vector3(1.33, 0, 0.16).applyAxisAngle(new Vector3(0, 1, 0), cabinetAngle);
-var greenSeat = createGreenSeat({ THREE: three_module_exports, RoundedBoxGeometry, furniture, inspect, x: cabinetX + seatOffset.x, z: cabinetZ + seatOffset.z, rotation: cabinetAngle - Math.PI / 2 });
+// A low, compact play area takes the place of the green seat.
+var childOffset = new Vector3(1.75, 0, -0.10).applyAxisAngle(new Vector3(0, 1, 0), cabinetAngle);
+var childPlay = group("儿童活动区", cabinetX + childOffset.x, cabinetZ + childOffset.z, cabinetAngle);
+inspect(childPlay, "儿童活动区", "活动软垫约 680 × 900 mm", "示意布局；安全间距和实际家具尺寸需现场核对");
+Object.assign(childPlay.userData, {editorIdentityId: "living-child-play-area", dimensionsMm: {width: 680, depth: 900, height: 300}});
+var playCream = clipMat(mat("#e6ded0", 0.95));
+var playBlue = clipMat(mat("#527594", 0.96));
+var playRed = clipMat(mat("#a75b4d", 0.96));
+var playWood = clipMat(mat("#c1a17e", 0.88));
+rounded(childPlay, 0, 0.049, 0, 0.68, 0.034, 0.90, playCream, 0.035, "暖白儿童活动软垫");
+rounded(childPlay, -0.16, 0.087, 0.24, 0.24, 0.065, 0.27, playBlue, 0.055, "儿童软坐垫_蓝");
+rounded(childPlay, 0.09, 0.17, -0.23, 0.31, 0.22, 0.26, playWood, 0.035, "儿童玩具收纳箱");
+rounded(childPlay, 0.09, 0.288, -0.23, 0.32, 0.025, 0.27, playCream, 0.020, "儿童玩具收纳箱盖");
+// Relocate the arc lamp beside the wall to clear the play area.
+var lampOffset = new Vector3(0.77, 0, 0.52).applyAxisAngle(new Vector3(0, 1, 0), cabinetAngle);
+arcLamp.position.set(cabinetX + lampOffset.x, 0, cabinetZ + lampOffset.z);
 var balconyBeam = photoUpdate.beams.find((b) => b.name === "\u7A97\u524D\u6A2A\u6881");
 if (balconyBeam) {
   const board = box(balconyBeam, 0, -0.182, 0, 0.36, 0.018, 2.37, clipMat(masterDrawing.cherry), "\u9633\u53F0\u6A2A\u6881\u6A31\u6843\u6728\u9694\u677F");
@@ -41304,7 +41336,7 @@ const accentCanvas = document.createElement('canvas');
 accentCanvas.width = 128; accentCanvas.height = 8;
 const accentContext = accentCanvas.getContext('2d');
 accentContext.clearRect(0, 0, 128, 8);
-accentContext.fillStyle = '#9c2925';
+accentContext.fillStyle = '#a44839';
 accentContext.fillRect(0, 0, 64, 8);
 function intervalAccentMaterial(length) {
   const tex = new CanvasTexture(accentCanvas);
