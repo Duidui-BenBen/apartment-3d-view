@@ -40658,25 +40658,26 @@ function texture(type) {
       ctx.stroke();
     }
   } else if (type === "rug") {
-    // Warm woven checks: a calm cream ground with restrained brick-red and navy accents.
-    ctx.fillStyle = "#e9e0cf"; ctx.fillRect(0, 0, 512, 512);
-    const cell = 64;
-    for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
-      ctx.fillStyle = (row + col) % 2 ? "#d7c9b5" : "#eee8da";
-      ctx.fillRect(col * cell, row * cell, cell, cell);
+    // Large, quiet asymmetric color blocks, with a subtle woven surface.
+    ctx.fillStyle = "#47677c"; ctx.fillRect(0, 0, 512, 512);
+    const blocks = [
+      [0, 0, 178, 192, "#d8d0bf"],
+      [178, 0, 206, 192, "#59788a"],
+      [384, 0, 128, 192, "#a8a59b"],
+      [0, 192, 178, 182, "#758995"],
+      [178, 192, 206, 182, "#e5ddcd"],
+      [384, 192, 128, 182, "#39596f"],
+      [0, 374, 178, 138, "#4c697b"],
+      [178, 374, 206, 138, "#a6aaa5"],
+      [384, 374, 128, 138, "#9c5649"]
+    ];
+    for (const [x, y, w, h, color] of blocks) {
+      ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
     }
-    for (let i = 0; i <= 512; i += 128) {
-      ctx.fillStyle = "rgba(159,67,52,0.70)";
-      ctx.fillRect(i - 4, 0, 7, 512); ctx.fillRect(0, i - 4, 512, 7);
-    }
-    for (let i = 64; i < 512; i += 128) {
-      ctx.fillStyle = "rgba(45,70,91,0.57)";
-      ctx.fillRect(i - 2, 0, 4, 512); ctx.fillRect(0, i - 2, 512, 4);
-    }
-    for (let i = 0; i < 19000; i++) {
-      const v = rand() > .5 ? 255 : 40;
-      ctx.fillStyle = 'rgba('+v+','+v+','+v+','+(0.025+rand()*0.065)+')';
-      ctx.fillRect(rand()*512, rand()*512, 0.7+rand()*1.0, 0.7+rand()*3);
+    for (let i = 0; i < 26000; i++) {
+      const v = rand() > .5 ? 255 : 30;
+      ctx.fillStyle = 'rgba('+v+','+v+','+v+','+(0.025+rand()*0.06)+')';
+      ctx.fillRect(rand()*512, rand()*512, 0.5+rand()*1.0, 0.8+rand()*3.0);
     }
   } else {
     const base = type === "tile" ? 235 : type === "leather" ? 59 : type === "steel" ? 185 : type === "concrete" ? 179 : 218;
