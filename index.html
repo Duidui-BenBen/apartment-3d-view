@@ -41342,50 +41342,35 @@ wallAccent("中间房", [[5.606,0.002],[7.554,0.002],[7.554,2.538],[5.606,2.538]
 wallAccent("次卧", [[7.656,0.002],[10.214,0.002],[10.214,2.598],[7.656,2.598],[7.656,0.002]], 2.625);
 masterDrawing.setInside(showMasterInside);
 root.querySelector("#apt-master-inside").checked = showMasterInside;
-// Short split curtain, living-room side of the kitchen sliding door.
+// Two-piece Bauhaus curtain fixed outside the bathroom door, on the washbasin side.
 {
- const noren=new Group(); noren.name="餐厨门头短帘"; model.add(noren);
- const x=3.105,zCenter=4.045,topY=2.32,drop=0.32;
- rod(noren,[x,topY+0.018,2.81],[x,topY+0.018,5.28],0.008,M.chrome).name="门帘金属细杆";
- for(let i=0;i<3;i++){
-  const canvas=document.createElement("canvas"); canvas.width=384; canvas.height=256;
-  const c=canvas.getContext("2d"); c.fillStyle="#f0eadc"; c.fillRect(0,0,384,256);
-  if(i===0){c.fillStyle="#234b88";c.fillRect(25,62,56,194);c.fillStyle="#be3a32";c.fillRect(81,188,48,36);}
-  if(i===1){c.fillStyle="#244f91";c.beginPath();c.arc(192,147,65,0,Math.PI*2);c.fill();c.fillStyle="#eadfc8";c.fillRect(192,82,65,130);}
-  if(i===2){c.fillStyle="#254e89";c.fillRect(303,62,56,194);c.fillStyle="#d7b348";c.fillRect(255,188,48,36);}
-  for(let j=0;j<8;j++){c.fillStyle=j%2?"rgba(255,255,255,0.055)":"rgba(75,61,47,0.035)";c.fillRect(j*48,0,18,256);}
-  const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;
-  const material=new MeshStandardMaterial({map:tex,side:DoubleSide,roughness:1});
-  const geo=new PlaneGeometry(0.79,drop,32,1),pos=geo.attributes.position;
-  for(let p=0;p<pos.count;p++)pos.setZ(p,0.008*Math.cos((pos.getX(p)+0.395)*Math.PI*8/0.79));
-  geo.computeVertexNormals();const panel=new Mesh(geo,material);panel.rotation.y=Math.PI/2;
-  panel.position.set(x,topY-drop/2,zCenter+(i-1)*0.81);panel.name="餐厨分片短门帘_"+(i+1);panel.castShadow=true;noren.add(panel);
- }
- noren.userData={label:"餐厨门头短帘",source:"短帘为设计示意，安装位置、材质及门帘高度以现场测量和开门轨迹为准"};
-}
-
-
-// Matching split valances on the corridor-facing side of each opening.
-{
- const kitchenPanels = model.getObjectByName('餐厨门头短帘').children.filter(c => c.name.startsWith('餐厨分片短门帘_'));
- function addShortValance(name, centerX, z, width, topY, drop) {
-  const g = new Group(); g.name = name; model.add(g);
-  rod(g,[centerX-width/2-0.025,topY+0.012,z],[centerX+width/2+0.025,topY+0.012,z],0.006,M.chrome).name=name+'挂杆';
-  const gap=0.012, panelWidth=(width-2*gap)/3;
-  for (let i=0;i<3;i++) {
-   const geo=new PlaneGeometry(panelWidth,drop,32,1), pos=geo.attributes.position;
-   for (let p=0;p<pos.count;p++) pos.setZ(p,0.004*Math.cos((pos.getX(p)+panelWidth/2)*Math.PI*8/panelWidth));
-   geo.computeVertexNormals();
-   const panel=new Mesh(geo,kitchenPanels[i].material.clone());
-   panel.position.set(centerX+(i-1)*(panelWidth+gap),topY-drop/2,z);
-   panel.name=name+'_'+(i+1); panel.castShadow=true; g.add(panel);
+ const g=new Group(); g.name='卫生间包豪斯门帘'; model.add(g);
+ const centerX=5.1425, z=1.82, width=0.67, top=2.29, drop=1.15, gap=0.014;
+ rod(g,[centerX-width/2-0.015,top+0.012,z],[centerX+width/2+0.015,top+0.012,z],0.006,M.chrome).name='卫生间门帘挂杆';
+ const pw=(width-gap)/2;
+ for(let i=0;i<2;i++){
+  const canvas=document.createElement('canvas'); canvas.width=320; canvas.height=1120;
+  const c=canvas.getContext('2d');
+  c.fillStyle='#eeeadd'; c.fillRect(0,0,320,1120);
+  // Oversized cobalt shapes, with restrained red and yellow details.
+  c.fillStyle='#164d9d';
+  if(i===0){c.fillRect(26,230,150,520);c.beginPath();c.arc(176,490,150,-Math.PI/2,Math.PI/2);c.fill();
+    c.fillStyle='#b7332e';c.fillRect(38,828,121,32);
+  }else{c.fillRect(142,356,130,445);c.beginPath();c.arc(142,578,130,Math.PI/2,Math.PI*1.5);c.fill();
+    c.fillStyle='#d1a939';c.beginPath();c.arc(251,202,37,0,Math.PI*2);c.fill();
   }
-  g.userData={label:name,source:'位置与尺寸为模型效果示意，现场须确认门洞尺寸及门扇轨迹'};
+  for(let j=0;j<18;j++){c.fillStyle=j%2?'rgba(255,255,255,0.04)':'rgba(65,57,45,0.025)';c.fillRect(j*18,0,8,1120)}
+  const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;
+  const mat=new MeshStandardMaterial({map:tex,side:DoubleSide,roughness:1});
+  const geo=new PlaneGeometry(pw,drop,32,16),pos=geo.attributes.position;
+  for(let p=0;p<pos.count;p++){
+   const xx=pos.getX(p),yy=pos.getY(p);
+   pos.setZ(p,0.006*Math.cos((xx+pw/2)*Math.PI*6/pw)*(0.65+(top-(yy+drop/2))/8));
+  }
+  geo.computeVertexNormals();const panel=new Mesh(geo,mat);panel.position.set(centerX+(i?1:-1)*(pw+gap)/2,top-drop/2,z);
+  panel.name='卫生间门帘_'+(i?'右':'左');panel.castShadow=true;g.add(panel);
  }
- // Outside the inward-swinging bathroom door, on the vanity/corridor side.
- addShortValance('卫生间门头短帘',5.1425,1.82,0.67,2.29,0.28);
- // Above the middle-room sliding glass doors, on the living-room side.
- addShortValance('中间房门头短帘',6.58,2.79,1.90,2.34,0.28);
+ g.userData={label:'卫生间包豪斯门帘',source:'两片式宽约67厘米、下垂约115厘米的效果示意，帘杆固定于洗手台侧；现场核对门扇开合范围及尺寸'};
 }
 
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
