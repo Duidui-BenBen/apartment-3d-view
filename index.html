@@ -41342,27 +41342,38 @@ wallAccent("中间房", [[5.606,0.002],[7.554,0.002],[7.554,2.538],[5.606,2.538]
 wallAccent("次卧", [[7.656,0.002],[10.214,0.002],[10.214,2.598],[7.656,2.598],[7.656,0.002]], 2.625);
 masterDrawing.setInside(showMasterInside);
 root.querySelector("#apt-master-inside").checked = showMasterInside;
-// Two-piece blue and ivory vertical-striped curtain on the living-room side of the kitchen opening.
+// Two-piece linen-toned Bauhaus curtain on the living-room side of the kitchen opening.
 var kitchenStripedCurtainDoor;
 {
- const g=new Group(); g.name='餐厨蓝白条纹门帘'; model.add(g);
+ const g=new Group(); g.name='餐厨包豪斯几何门帘'; model.add(g);
  const x=3.105,zCenter=4.045,width=2.47,top=2.32,drop=0.60,gap=0.02;
  rod(g,[x,top+0.018,zCenter-width/2-0.015],[x,top+0.018,zCenter+width/2+0.015],0.008,M.chrome).name='餐厨门帘挂杆';
  const pw=(width-gap)/2;
  for(let i=0;i<2;i++){
   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1120;
   const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,1200,1120);
-  c.fillStyle='#214d91';for(let n=0;n<10;n++)c.fillRect(n*120,0,60,1120);
+  // Gentle weave and restrained, asymmetric Bauhaus shapes.
+  c.fillStyle='#eee9dc';c.fillRect(0,0,1200,1120);
+  c.strokeStyle='rgba(112,99,79,.035)';c.lineWidth=1;
+  for(let yy=0;yy<1120;yy+=5){c.beginPath();c.moveTo(0,yy);c.lineTo(1200,yy);c.stroke();}
+  for(let xx=0;xx<1200;xx+=7){c.beginPath();c.moveTo(xx,0);c.lineTo(xx,1120);c.stroke();}
+  if(i===0){
+   c.fillStyle='#1f4166';c.beginPath();c.ellipse(415,695,125,255,0,0,Math.PI*2);c.fill();
+   c.fillStyle='#b24a3d';c.fillRect(670,336,182,28);
+  }else{
+   c.fillStyle='#1f4166';c.fillRect(300,400,270,22);
+   c.fillStyle='#bc973f';c.beginPath();c.ellipse(760,680,72,144,0,0,Math.PI*2);c.fill();
+  }
   const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;
   const material=new MeshStandardMaterial({map:tex,side:DoubleSide,roughness:1});
   const geo=new PlaneGeometry(pw,drop,64,16),pos=geo.attributes.position;
   for(let p=0;p<pos.count;p++)pos.setZ(p,0.010*Math.cos((pos.getX(p)+pw/2)*Math.PI*10/pw));
   geo.computeVertexNormals();const panel=new Mesh(geo,material);panel.rotation.y=Math.PI/2;
   panel.position.set(x,top-drop/2,zCenter+(i?1:-1)*(pw+gap)/2);
-  panel.name='餐厨条纹门帘_'+(i?'右':'左');panel.castShadow=true;g.add(panel);
+  panel.name='餐厨几何门帘_'+(i?'右':'左');panel.castShadow=true;g.add(panel);
  }
- g.userData={label:'餐厨蓝白条纹门帘',source:'两片中开，宽约247厘米、下垂约60厘米，餐厨门洞客厅侧；示意尺寸，现场需核对净空及移门轨迹'};
- const panels=g.children.filter(o=>o.name.startsWith('餐厨条纹门帘_'));
+ g.userData={label:'餐厨包豪斯几何门帘',source:'两片中开，宽约247厘米、下垂约60厘米，餐厨门洞客厅侧；示意尺寸，现场需核对净空及移门轨迹'};
+ const panels=g.children.filter(o=>o.name.startsWith('餐厨几何门帘_'));
  const positions=panels.map(p=>p.position.z);
  let opened=false;
  function setOpen(value) {
@@ -41372,7 +41383,7 @@ var kitchenStripedCurtainDoor;
    panel.position.z=positions[i]+(opened?(i?1:-1)*pw*0.4:0);
   });
  }
- kitchenStripedCurtainDoor={id:'curtain-kitchen-striped',label:'餐厨蓝白条纹门帘',object:g,setOpen,isOpen:()=>opened};
+ kitchenStripedCurtainDoor={id:'curtain-kitchen-striped',label:'餐厨包豪斯几何门帘',object:g,setOpen,isOpen:()=>opened};
 }
 
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
