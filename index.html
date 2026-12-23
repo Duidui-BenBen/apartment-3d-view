@@ -41558,22 +41558,17 @@ var kitchenStripedCurtainDoor;
  for(let i=0;i<2;i++){
   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1120;
   const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,1200,1120);
-  // Woven warm-white cotton with an intentionally asymmetric composition.
+  // Warm linen ground with an asymmetric rhythm of full-height stripes.
+  // Both panels keep generous unprinted space and a restrained Bauhaus palette.
   c.fillStyle='#f1ede2';c.fillRect(0,0,1200,1120);
+  const stripes=i===0
+   ? [[105,58,'#174c8f'],[210,19,'#174c8f'],[250,20,'#a74438'],[436,112,'#174c8f'],[754,38,'#174c8f'],[810,18,'#a74438'],[1025,62,'#174c8f']]
+   : [[105,62,'#174c8f'],[315,18,'#a74438'],[352,38,'#174c8f'],[650,112,'#174c8f'],[950,20,'#a74438'],[990,19,'#174c8f'],[1036,58,'#174c8f']];
+  for(const [x,w,color] of stripes){c.fillStyle=color;c.fillRect(x,0,w,1120);}
+  // Quiet fabric texture over both ground and pigment, not a printed grid.
   c.strokeStyle='rgba(112,99,79,.035)';c.lineWidth=1;
   for(let yy=0;yy<1120;yy+=5){c.beginPath();c.moveTo(0,yy);c.lineTo(1200,yy);c.stroke();}
   for(let xx=0;xx<1200;xx+=7){c.beginPath();c.moveTo(xx,0);c.lineTo(xx,1120);c.stroke();}
-  if(i===0){
-   c.fillStyle='#174c8f';c.beginPath();c.ellipse(570,555,252,490,0,0,Math.PI*2);c.fill();
-   c.fillStyle='#f1ede2';c.fillRect(260,500,615,35);
-   c.fillStyle='#ac4436';c.fillRect(650,480,420,83);
-   c.fillStyle='#25282a';c.fillRect(197,825,230,22);
-  }else{
-   c.strokeStyle='#272b2d';c.lineWidth=18;c.strokeRect(185,245,430,595);
-   c.fillStyle='#ce9f2c';c.beginPath();c.ellipse(790,684,138,270,0,0,Math.PI*2);c.fill();
-   c.fillStyle='#ac4436';c.fillRect(185,822,430,44);
-   c.fillStyle='#174c8f';c.fillRect(700,280,250,34);
-  }
   const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;
   const material=new MeshStandardMaterial({map:tex,side:DoubleSide,roughness:1});
   const geo=new PlaneGeometry(pw,drop,64,16),pos=geo.attributes.position;
