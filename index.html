@@ -1305,6 +1305,7 @@ svg.lucide {
       <div id="apt-edit-error" role="alert" hidden></div>
     </form>
     <label class="form-check"><input class="form-check-input" id="apt-edit-snap" type="checkbox" checked><span class="form-check-label">拖动吸附 10 mm</span></label>
+    <label class="form-check"><input class="form-check-input" id="apt-edit-collision" type="checkbox"><span class="form-check-label">家具拖动防碰撞（试用）</span></label><p class="text-small text-muted">仅鼠标拖动主要桌椅、床及活动柜时生效，墙体和主要家具按包围盒估算；暂不检测门。数字输入、旋转、缩放及复制不受限制。</p>
     <div class="viz-row"><button class="btn" id="apt-edit-undo" type="button" disabled>撤销</button><button class="btn" id="apt-edit-redo" type="button" disabled>重做</button><button class="btn" id="apt-edit-export" type="button">导出方案</button><button class="btn" id="apt-edit-import" type="button">导入方案</button></div>
     <input id="apt-edit-file" type="file" accept=".json,application/json" hidden>
     <p class="text-small" id="apt-edit-compat" role="status" hidden></p>
@@ -37366,6 +37367,41 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     });
     return b;
   }
+  // Optional approximate collision for a small, explicit set of movable objects.
+  // Keep editing backwards-compatible: this feature is off by default.
+  const movableCollisionNames = /^(蓝色餐桌|红色圆形折叠餐桌|包豪斯餐椅 [12]|书桌椅|茶几|樱桃木玻璃柜|主卧书桌|小卧室桌台|主卧储物床|小卧室储物床|包豪斯半高储物儿童床)(（复制）)?$/;
+  function collisionBox(r) {
+    return bounds(r.replacement || r.original, false, false);
+  }
+  function overlapVolume(a, b) {
+    const x = Math.min(a.max.x,b.max.x)-Math.max(a.min.x,b.min.x)-.003;
+    const y = Math.min(a.max.y,b.max.y)-Math.max(a.min.y,b.min.y)-.003;
+    const z = Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z)-.003;
+    return x > 0 && y > 0 && z > 0 ? x*y*z : 0;
+  }
+  function collisionBegin(r) {
+    if (!$('#apt-edit-collision').checked || !movableCollisionNames.test(r.label)) return null;
+    model2.updateMatrixWorld(true);
+    const box = collisionBox(r); if (box.isEmpty()) return null;
+    const obstacles = records.filter(o => o !== r && o.exists && !o.deleted && (movableCollisionNames.test(o.label) || (o.category === '建筑' && /^(墙体|玻璃砖|厨房烟道及过道珐琅板)$/.test(o.label)) || /^(厨房 A 面水槽地柜|厨房 B 面地柜|餐边地柜|镜面对开门鞋柜|阳台隐框镜面柜)$/.test(o.label))).map(o => collisionBox(o)).filter(b => !b.isEmpty());
+    return {box, obstacles, scores:obstacles.map(b => overlapVolume(box,b))};
+  }
+  function collisionMove(info, delta) {
+    if (!info) return {delta, blocked:false};
+    const distance = delta.length(); if (!distance) return {delta, blocked:false};
+    // Test intermediate positions so a fast drag cannot jump through a wall.
+    const allowedDistance = Math.min(distance, 10);
+    const steps = Math.max(1,Math.ceil(allowedDistance/.02)), step=delta.clone().multiplyScalar(allowedDistance/distance/steps);
+    const accepted=new THREE.Vector3(), trial=new THREE.Box3(); let scores=info.scores, blocked=false;
+    for(let i=0;i<steps;i++) {
+      const next=accepted.clone().add(step); trial.copy(info.box).translate(next);
+      const candidate=info.obstacles.map(b=>overlapVolume(trial,b));
+      if(candidate.some((n,j)=>n>scores[j]+1e-8)) {blocked=true;break;}
+      accepted.copy(next); scores=candidate;
+    }
+    info.box.translate(accepted); info.scores=scores;
+    return {delta:accepted,blocked};
+  }
   function typeFor(name) {
     if (/沙发/.test(name)) return "sofa";
     if (/床/.test(name)) return "bed";
@@ -37772,7 +37808,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       const anchor = r.wrapper.getWorldPosition(new THREE.Vector3()), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -anchor.y), point = rayAt(e).ray.intersectPlane(plane, new THREE.Vector3());
       if (point) {
         stop(e);
-        drag = { id: e.pointerId, before: snapshot(), point, anchor, plane, r, start: [e.clientX, e.clientY], moved: false };
+        drag = { id: e.pointerId, before: snapshot(), point, anchor, plane, r, collision: collisionBegin(r), start: [e.clientX, e.clientY], moved: false };
         controls2.enabled = false;
         canvas2.setPointerCapture(e.pointerId);
         return;
@@ -37799,7 +37835,11 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       target.z = Math.round(target.z * 100) / 100;
     }
     if (Math.abs(target.x) > 30 || Math.abs(target.z) > 30) return;
-    drag.r.wrapper.position.copy(drag.r.wrapper.parent.worldToLocal(target));
+    const current = drag.r.wrapper.getWorldPosition(new THREE.Vector3());
+    const result = collisionMove(drag.collision, target.clone().sub(current));
+    const allowed = current.add(result.delta);
+    drag.r.wrapper.position.copy(drag.r.wrapper.parent.worldToLocal(allowed));
+    if (result.blocked) say('碰到墙或家具，已停止；这是包围盒近似检测。');
     drag.moved = true;
     helperDirty = true;
     updateHelper();
@@ -42121,9 +42161,67 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
     const f=deck?.userData?.footprint;
     return f && x>=f.x0 && x<=f.x1 && z>=f.z0 && z<=f.z1 ? (deck.userData.topY || .2) : 0;
   }
+  // Approximate horizontal collision volumes for the 1.70 m walking figure.
+  // Use live scene geometry so edited furniture and currently closed doors follow the model.
+  const walkRadius=.18;
+  const solidNames=/^(?:可编辑_墙体|可编辑_玻璃砖|可编辑_玻璃砖窗下墙|可编辑_局部玻璃砖窗|可编辑_厨房烟道及过道珐琅板|可编辑_主卧储物床|可编辑_主卧书桌|可编辑_外置洗手台及镜柜|可编辑_包豪斯半高储物儿童床|可编辑_蓝色餐桌|可编辑_樱桃木玻璃柜|可编辑_茶几|可编辑_阳台隐框镜面柜|可编辑_镜面对开门鞋柜|可编辑_餐边地柜|可编辑_红色圆形折叠餐桌|可编辑_主卧分色移门衣柜|可编辑_主卧床头樱桃木下柜|可编辑_小卧室储物床|可编辑_小卧室床尾衣柜|可编辑_小卧室桌台)$/;
+  let obstacles=[], lastCollisionRefresh=-Infinity, lastDoorSignature="";
+  function boundsOf(object) {
+    if (!object?.parent) return null;
+    const b=new THREE.Box3().setFromObject(object);
+    if (b.isEmpty() || b.max.y<.15 || b.min.y>1.6) return null;
+    return {minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,name:object.name};
+  }
+  function refreshObstacles(force=false) {
+    // Scene geometry changes infrequently while walking. Rebuild at most five
+    // times per second, but react immediately to any door state change.
+    const signature=app.doors.filter(d=>d.id?.startsWith("architecture-")).map(d=>d.isOpen()?"1":"0").join("");
+    const now=performance.now();
+    if(!force && signature===lastDoorSignature && now-lastCollisionRefresh<200)return;
+    lastDoorSignature=signature; lastCollisionRefresh=now;
+    app.scene.updateMatrixWorld(true);
+    const out=[];
+    app.model.traverse(o=>{ if(solidNames.test(o.name)) { const b=boundsOf(o); if(b)out.push(b); } });
+    const kitchen=app.model.getObjectByName('厨房');
+    if(kitchen) kitchen.traverse(o=>{
+      if (o.name==='柜体'||o.name==='冰箱'||o.name==='洗衣机') { const b=boundsOf(o);if(b)out.push(b); }
+    });
+    const toilet=app.model.getObjectByName('卫生间正放马桶');
+    if(toilet){const b=boundsOf(toilet);if(b)out.push(b);}
+    for(const door of app.doors){
+      if(!door.id?.startsWith('architecture-') || door.isOpen()) continue;
+      const b=boundsOf(door.object);if(b)out.push(b);
+    }
+    obstacles=out;
+  }
+  function penetration(x,z,b){
+    const dx=Math.max(b.minX-x,0,x-b.maxX), dz=Math.max(b.minZ-z,0,z-b.maxZ);
+    if(dx||dz)return Math.max(0,walkRadius-Math.hypot(dx,dz));
+    return walkRadius+Math.min(x-b.minX,b.maxX-x,z-b.minZ,b.maxZ-z);
+  }
+  function canStep(x,z,fromX,fromZ) {
+    // Four samples keep the person's body inside the floor outline, not merely its center.
+    for(const [ox,oz] of [[0,0],[walkRadius,0],[-walkRadius,0],[0,walkRadius],[0,-walkRadius]]) {
+      if(!isInside(x+ox,z+oz) && isInside(fromX+ox,fromZ+oz))return false;
+    }
+    for(const b of obstacles){
+      const after=penetration(x,z,b);
+      if(after>1e-5 && after>penetration(fromX,fromZ,b)+1e-6)return false;
+    }
+    return true;
+  }
+  function moveBy(dx,dz) {
+    refreshObstacles();
+    const x=group.position.x,z=group.position.z;
+    // Independent axes allow smooth sliding along a wall.
+    if(canStep(x+dx,z,x,z))group.position.x+=dx;
+    if(canStep(group.position.x,z+dz,group.position.x,z))group.position.z+=dz;
+    group.position.y=floorHeight(group.position.x,group.position.z);
+    return Math.hypot(group.position.x-x,group.position.z-z);
+  }
   const controlsBox=document.createElement('div');
   controlsBox.className='walk-controls'; controlsBox.hidden=true;
-  controlsBox.innerHTML='<div class="walk-top"><strong>行走人物 · 约 1.70 米</strong> <button type="button" class="btn" data-walk-focus>定位人物</button> <button type="button" class="btn" data-walk-reset>回到起点</button></div><div class="walk-help">电脑：按住方向键或 W / A / S / D；手机：按住方向按钮。方向随视角变化。可旋转、缩放查看。<br>人物为比例示意，不检测墙体、门和家具碰撞。</div><div class="walk-short">按住方向行走，方向随视角变化。<br>示意用途，不检测墙、门及家具碰撞。</div><div class="walk-pad" role="group" aria-label="人物行走方向"><button type="button" data-walk-key="up" aria-label="向前">↑</button><div><button type="button" data-walk-key="left" aria-label="向左">←</button><button type="button" data-walk-key="down" aria-label="向后">↓</button><button type="button" data-walk-key="right" aria-label="向右">→</button></div></div><div class="walk-message" role="status">人物已就位</div>';
+  controlsBox.innerHTML='<div class="walk-top"><strong>行走人物 · 约 1.70 米</strong> <button type="button" class="btn" data-walk-focus>定位人物</button> <button type="button" class="btn" data-walk-reset>回到起点</button></div><div class="walk-help">电脑：按住方向键或 W / A / S / D；手机：按住方向按钮。方向随视角变化。可旋转、缩放查看。<br>人物可与墙体、主要家具及关闭的房门碰撞；尺寸仅作示意。</div><div class="walk-short">按住方向行走，方向随视角变化。<br>可与墙体、主要家具和关闭的房门碰撞。</div><div class="walk-pad" role="group" aria-label="人物行走方向"><button type="button" data-walk-key="up" aria-label="向前">↑</button><div><button type="button" data-walk-key="left" aria-label="向左">←</button><button type="button" data-walk-key="down" aria-label="向后">↓</button><button type="button" data-walk-key="right" aria-label="向右">→</button></div></div><div class="walk-message" role="status">人物已就位</div>';
   root.querySelector('.apt-stage').append(controlsBox);
   const style=document.createElement('style');
   style.textContent='.walk-controls{position:absolute;z-index:10;right:10px;bottom:10px;width:290px;max-width:calc(100% - 20px);box-sizing:border-box;padding:8px 10px;border:1px solid #c7d3d2;border-radius:9px;background:rgba(248,252,252,.95)}.walk-controls[hidden]{display:none}.walk-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.walk-help,.walk-short{font-size:12px;line-height:1.35;color:#4d5a5a;margin-top:4px}.walk-short{display:none}.walk-pad{display:grid;justify-items:center;gap:3px;margin-top:5px;user-select:none;touch-action:none}.walk-pad>div{display:flex;gap:4px}.walk-pad button{width:48px;height:40px;border:1px solid #a4b6b7;border-radius:6px;background:white;font-size:20px;touch-action:none}.walk-pad button:active{background:#cce0e3}.walk-message{font-size:12px;color:#566566;text-align:center}@media(max-width:500px){.walk-controls{width:170px;padding:6px;right:5px;bottom:5px}.walk-top{font-size:11px;gap:3px}.walk-top .btn{font-size:11px;padding:3px 5px}.walk-help{display:none}.walk-short{display:block;font-size:10px}.walk-pad button{width:42px;height:34px}}';
@@ -42136,7 +42234,7 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
     toggle.textContent=value?'退出行走':'人物行走'; toggle.setAttribute('aria-pressed',String(value));
     if(value) {
       app.modes.setMode('browse');
-      setView('overview');focus();
+      setView('overview');refreshObstacles(true);focus();
     }
     else { for(const limb of limbs){limb.arm.rotation.x=0;limb.leg.rotation.x=0;} }
   }
@@ -42172,18 +42270,18 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
     if(held.has('up'))d.add(f); if(held.has('down'))d.sub(f); if(held.has('right'))d.add(right); if(held.has('left'))d.sub(right);
     if(d.lengthSq()>0){
       d.normalize(); group.rotation.y=Math.atan2(d.x,d.z); const dx=d.x*dt*.85,dz=d.z*dt*.85;
-      if(isInside(group.position.x+dx,group.position.z))group.position.x+=dx;
-      if(isInside(group.position.x,group.position.z+dz))group.position.z+=dz;
-      group.position.y=floorHeight(group.position.x,group.position.z);
-      phase+=dt*8;for(const limb of limbs){limb.leg.rotation.x=Math.sin(phase)*.42*limb.side;limb.arm.rotation.x=-Math.sin(phase)*.34*limb.side;}
-      controlsBox.querySelector('.walk-message').textContent='行走中';
+      const moved=moveBy(dx,dz);
+      if(moved>.0001){phase+=dt*8;for(const limb of limbs){limb.leg.rotation.x=Math.sin(phase)*.42*limb.side;limb.arm.rotation.x=-Math.sin(phase)*.34*limb.side;}}
+      else for(const limb of limbs){limb.leg.rotation.x*=.8;limb.arm.rotation.x*=.8;}
+      controlsBox.querySelector('.walk-message').textContent=moved>.0001?'行走中':'前方有遮挡';
     } else {for(const limb of limbs){limb.leg.rotation.x*=.8;limb.arm.rotation.x*=.8;}controlsBox.querySelector('.walk-message').textContent='人物已就位';}
   }
   requestAnimationFrame(tick);
-  app.walkAvatar={group,setActive,get active(){return active;}};
+  app.walkAvatar={group,setActive,moveBy,refreshObstacles,get obstacles(){return obstacles;},get active(){return active;}};
 })();
 
 </script></body></html>
+
 
 
 
