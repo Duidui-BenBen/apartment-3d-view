@@ -41559,32 +41559,24 @@ var kitchenStripedCurtainDoor;
  for(let i=0;i<2;i++){
   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1120;
   const c=canvas.getContext('2d');c.fillStyle='#f1ede3';c.fillRect(0,0,1200,1120);
-  // Fresh Bauhaus composition: rhythmic striped linen and a few offset geometric accents.
+  // Square and triangle Bauhaus curtain composition v1.
   c.fillStyle='#f2eddf';c.fillRect(0,0,1200,1120);
   const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-  // Coordinates account for the physically wide two-piece curtain; keep shapes balanced.
+  const triangle=(points,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);c.closePath();c.fill()};
+  // Panel aspect ratio is about 2:1: heights in canvas coordinates compensate,
+  // so the printed squares remain square when mapped onto the fabric.
   if(i===0){
-   rect(80,0,34,1120,'#193d73');
-   rect(137,0,16,1120,'#193d73');
-   rect(308,0,100,1120,'#1a4f92');
-   rect(441,0,15,1120,'#a94232');
-   rect(676,0,32,1120,'#193d73');
-   rect(930,0,75,1120,'#a94232');
-   rect(1035,0,18,1120,'#193d73');
-   // Muted yellow disc and red short stroke create one visual focal point.
-   c.fillStyle='#d6a933';c.beginPath();c.ellipse(570,405,62,118,0,0,Math.PI*2);c.fill();
-   rect(538,703,156,36,'#a94232');
+   rect(110,238,188,384,'#194b86');
+   triangle([[400,740],[562,410],[724,740]],'#b94030');
+   rect(865,242,104,212,'#d9ae3d');
+   c.strokeStyle='#273747';c.lineWidth=17;c.strokeRect(861,234,104,212);
+   triangle([[910,697],[1058,697],[984,546]],'#234365');
   }else{
-   rect(110,0,20,1120,'#193d73');
-   rect(158,0,74,1120,'#a94232');
-   rect(394,0,31,1120,'#193d73');
-   rect(620,0,16,1120,'#a94232');
-   rect(667,0,103,1120,'#1a4f92');
-   rect(950,0,18,1120,'#193d73');
-   rect(993,0,35,1120,'#193d73');
-   // A small blue disc counterbalances the left panel without mirroring it.
-   c.fillStyle='#1a4f92';c.beginPath();c.ellipse(525,718,53,101,0,0,Math.PI*2);c.fill();
-   rect(335,300,125,34,'#d6a933');
+   triangle([[112,330],[276,664],[440,330]],'#1e4e89');
+   rect(550,420,176,359,'#b94030');
+   rect(868,225,100,204,'#d9ae3d');
+   c.strokeStyle='#283c4f';c.lineWidth=16;c.strokeRect(865,219,100,204);
+   triangle([[916,703],[1060,703],[988,556]],'#1c3d68');
   }
   // Quiet fabric texture over both ground and pigment, not a printed grid.
   c.strokeStyle='rgba(112,99,79,.035)';c.lineWidth=1;
