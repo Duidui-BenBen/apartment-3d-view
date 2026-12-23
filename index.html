@@ -1305,7 +1305,7 @@ svg.lucide {
       <div id="apt-edit-error" role="alert" hidden></div>
     </form>
     <label class="form-check"><input class="form-check-input" id="apt-edit-snap" type="checkbox" checked><span class="form-check-label">拖动吸附 10 mm</span></label>
-    <label class="form-check"><input class="form-check-input" id="apt-edit-collision" type="checkbox" checked><span class="form-check-label">家具移动防碰撞</span></label><p class="text-small text-muted">默认开启；鼠标拖动及位置输入会检测墙体和主要家具，碰撞范围按包围盒估算。旋转、缩放、复制及门的开合暂不检测。已有重叠可向外移出。</p>
+    <label class="form-check"><input class="form-check-input" id="apt-edit-collision" type="checkbox" checked><span class="form-check-label">拖动时碰撞提示</span></label><p class="text-small text-muted">拖动时可自由移动，碰撞时物件标红；松手后如仍碰撞则回到最近的可放置位置。检测采用近似包围盒，涵盖主要家具和横梁；旋转、缩放、复制及门的开合暂不检测。已有重叠可向外移出。</p>
     <div class="viz-row"><button class="btn" id="apt-edit-undo" type="button" disabled>撤销</button><button class="btn" id="apt-edit-redo" type="button" disabled>重做</button><button class="btn" id="apt-edit-export" type="button">导出方案</button><button class="btn" id="apt-edit-import" type="button">导入方案</button></div>
     <input id="apt-edit-file" type="file" accept=".json,application/json" hidden>
     <p class="text-small" id="apt-edit-compat" role="status" hidden></p>
@@ -37374,8 +37374,11 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     if (/地毯|地砖|窗帘|吊灯|落地灯|挂画|层板|洞洞板|秋千|活动区|龙头|燃气灶|油烟机|热水器|挂收纳/.test(name)) return false;
     return /桌|椅|凳|床|柜|茶几|沙发|冰箱|洗衣机|马桶|垃圾桶|收纳箱/.test(name);
   }
+  function isCollisionMovable(r) {
+    return isCollisionFurniture(r) || (r.category === '装修' && /梁/.test(r.label));
+  }
   function isCollisionObstacle(r) {
-    if (isCollisionFurniture(r)) return true;
+    if (isCollisionMovable(r)) return true;
     return (r.category === '建筑' && /^(墙体|墙体构件|玻璃砖|厨房烟道及过道珐琅板|阳台木制地台|攀岩柱)$/.test(r.label)) ||
       (r.category === '装修' && /^(玻璃砖窗下墙|玻璃砖窗上墙|卫生间窗下墙|主卧飘窗|卧室2飘窗|阳台半墙与上部玻璃)$/.test(r.label));
   }
@@ -37389,10 +37392,11 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     return x > 0 && y > 0 && z > 0 ? x*y*z : 0;
   }
   function collisionBegin(r) {
-    if (!$('#apt-edit-collision').checked || !isCollisionFurniture(r)) return null;
+    if (!$('#apt-edit-collision').checked || !isCollisionMovable(r)) return null;
     model2.updateMatrixWorld(true);
     const box = collisionBox(r); if (box.isEmpty()) return null;
-    const obstacles = records.filter(o => o !== r && o.exists && !o.deleted && isCollisionObstacle(o)).map(o => collisionBox(o)).filter(b => !b.isEmpty());
+    const related = (a, b) => { for (let p = a; p; p = p.parent) if (p === b) return true; return false; };
+    const obstacles = records.filter(o => o !== r && o.exists && !o.deleted && isCollisionObstacle(o) && !related(o.wrapper, r.wrapper) && !related(r.wrapper, o.wrapper)).map(o => collisionBox(o)).filter(b => !b.isEmpty());
     return {box, obstacles, scores:obstacles.map(b => overlapVolume(box,b))};
   }
   function collisionMove(info, delta) {
@@ -37410,6 +37414,37 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     }
     info.box.translate(accepted); info.scores=scores;
     return {delta:accepted,blocked};
+  }
+  // While dragging, show the actual candidate position even when it intersects.
+  // Only positions without an increase to pre-existing overlaps become safe stops.
+  function collisionPreview(info, delta) {
+    if (!info) return false;
+    const trial = info.initialBox.clone().translate(delta);
+    const candidate = info.obstacles.map(b => overlapVolume(trial, b));
+    const blocked = candidate.some((n, j) => n > info.scores[j] + 1e-8);
+    if (!blocked) info.scores = candidate.map((n, j) => Math.min(n, info.scores[j]));
+    return blocked;
+  }
+  function setDragHighlight(d, highlighted) {
+    if (highlighted === !!d.highlighted) return;
+    if (highlighted) {
+      d.materials = [];
+      d.r.wrapper.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const original = o.material;
+        const red = m => { const c = m.clone(); if (c.color) c.color.setHex(0xff2020); if (c.emissive) { c.emissive.setHex(0xa00000); c.emissiveIntensity = .45; } return c; };
+        const temporary = Array.isArray(original) ? original.map(red) : red(original);
+        o.material = temporary;
+        d.materials.push({o, original, temporary});
+      });
+    } else {
+      for (const m of d.materials || []) {
+        m.o.material = m.original;
+        for (const temp of (Array.isArray(m.temporary) ? m.temporary : [m.temporary])) temp.dispose();
+      }
+      d.materials = [];
+    }
+    d.highlighted = highlighted;
   }
   function typeFor(name) {
     if (/沙发/.test(name)) return "sofa";
@@ -37817,7 +37852,9 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       const anchor = r.wrapper.getWorldPosition(new THREE.Vector3()), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -anchor.y), point = rayAt(e).ray.intersectPlane(plane, new THREE.Vector3());
       if (point) {
         stop(e);
-        drag = { id: e.pointerId, before: snapshot(), point, anchor, plane, r, collision: collisionBegin(r), start: [e.clientX, e.clientY], moved: false };
+        const collision = collisionBegin(r);
+        if (collision) collision.initialBox = collision.box.clone();
+        drag = { id: e.pointerId, before: snapshot(), point, anchor, plane, r, collision, lastValid: anchor.clone(), start: [e.clientX, e.clientY], moved: false, blocked: false };
         controls2.enabled = false;
         canvas2.setPointerCapture(e.pointerId);
         return;
@@ -37844,12 +37881,13 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       target.z = Math.round(target.z * 100) / 100;
     }
     if (Math.abs(target.x) > 30 || Math.abs(target.z) > 30) return;
-    const current = drag.r.wrapper.getWorldPosition(new THREE.Vector3());
-    const result = collisionMove(drag.collision, target.clone().sub(current));
-    const allowed = current.add(result.delta);
-    drag.r.wrapper.position.copy(drag.r.wrapper.parent.worldToLocal(allowed));
-    drag.blocked = result.blocked;
-    if (result.blocked) say('碰到墙或家具，已停止；这是包围盒近似检测。');
+    const blocked = collisionPreview(drag.collision, target.clone().sub(drag.anchor));
+    drag.r.wrapper.position.copy(drag.r.wrapper.parent.worldToLocal(target.clone()));
+    drag.blocked = blocked;
+    if (!blocked) drag.lastValid.copy(target);
+    setDragHighlight(drag, blocked);
+    if (blocked) say('当前位置与其他物件重叠，松手后将回到最近的可放置位置。');
+    else if (drag.collision) say('当前位置可以放置。');
     drag.moved = true;
     helperDirty = true;
     updateHelper();
@@ -37873,10 +37911,13 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       stop(e);
       const d = drag;
       drag = null;
+      setDragHighlight(d, false);
+      if (d.blocked) d.r.wrapper.position.copy(d.r.wrapper.parent.worldToLocal(d.lastValid.clone()));
+      helperDirty = true;
       controls2.enabled = true;
       if (canvas2.hasPointerCapture(e.pointerId)) canvas2.releasePointerCapture(e.pointerId);
       commit(d.before);
-      if (d.blocked) say('碰到墙或家具，已停止；这是包围盒近似检测。');
+      if (d.blocked) say('放置位置有重叠，已回到最近的可放置位置；范围为近似包围盒。');
       return;
     }
     if (candidate && !candidate.moved) {
@@ -37901,6 +37942,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     if (!drag) return;
     const d = drag;
     drag = null;
+    setDragHighlight(d, false);
     controls2.enabled = true;
     if (canvas2.hasPointerCapture(d.id)) canvas2.releasePointerCapture(d.id);
     applyAll(d.before);
@@ -37936,11 +37978,16 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       const info = collisionBegin(r);
       const from = r.wrapper.getWorldPosition(new THREE.Vector3());
       const requested = r.wrapper.parent.localToWorld(new THREE.Vector3().fromArray(s.p));
-      const move = collisionMove(info, requested.sub(from));
-      s.p = vec(r.wrapper.parent.worldToLocal(from.add(move.delta)));
+      if (info) {
+        info.initialBox = info.box.clone();
+        if (collisionPreview(info, requested.clone().sub(from))) {
+          say('输入的位置有重叠，已保持原位；范围为近似包围盒。');
+          updateForm();
+          return;
+        }
+      }
       applyRecord(r, s);
       commit(before);
-      if (move.blocked) say('移动遇到墙体或家具，已停在碰撞前。范围为近似包围盒。');
     } catch (err) {
       fail(err.message);
     }
@@ -37960,7 +38007,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     tool = value;
     for (const name of ["select", "move", "scale", "rotate"]) $("#apt-tool-" + name).setAttribute("aria-pressed", String(name === tool));
     syncTransform();
-    say(tool === "select" ? "\u70B9\u51FB\u6A21\u5757\u9009\u4E2D\uFF0C\u62D6\u52A8\u753B\u9762\u65CB\u8F6C\u89C6\u89D2\u3002" : tool === "move" ? "鼠标拖动家具移动，默认启用碰撞；触屏可输入位置或拖动画面浏览。" : tool === "scale" ? "\u62D6\u52A8\u5F69\u8272\u8F74\u62C9\u4F38\uFF1B\u4E2D\u5FC3\u624B\u67C4\u53EF\u7B49\u6BD4\u7F29\u653E\u3002" : "\u62D6\u52A8\u5F69\u8272\u5706\u73AF\u65CB\u8F6C\uFF1B\u4E5F\u53EF\u8F93\u5165\u4E09\u8F74\u89D2\u5EA6\u3002");
+    say(tool === "select" ? "\u70B9\u51FB\u6A21\u5757\u9009\u4E2D\uFF0C\u62D6\u52A8\u753B\u9762\u65CB\u8F6C\u89C6\u89D2\u3002" : tool === "move" ? "鼠标拖动家具或横梁；重叠时标红，松手后回退。触屏可输入位置或拖动画面浏览。" : tool === "scale" ? "\u62D6\u52A8\u5F69\u8272\u8F74\u62C9\u4F38\uFF1B\u4E2D\u5FC3\u624B\u67C4\u53EF\u7B49\u6BD4\u7F29\u653E\u3002" : "\u62D6\u52A8\u5F69\u8272\u5706\u73AF\u65CB\u8F6C\uFF1B\u4E5F\u53EF\u8F93\u5165\u4E09\u8F74\u89D2\u5EA6\u3002");
   }
   for (const name of ["select", "move", "scale", "rotate"]) $("#apt-tool-" + name).addEventListener("click", () => setTool(name));
   transform.addEventListener("mouseDown", () => {
