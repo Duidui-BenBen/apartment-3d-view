@@ -39062,135 +39062,67 @@ try {
 } catch (error) { console.warn("Egg bin appearance migration failed", error); }
 
 // tmp/render-native-stage/dinosaur-egg-bin.js?v=yellow-v1
-function createDinosaurEggBin({ THREE, furniture: furniture2, inspect: inspect2, x = 3.5, z = 4.45 }) {
-  const bin = new THREE.Group();
-  bin.name = "\u5BA2\u5385\u6050\u9F99\u86CB\u5783\u573E\u6876";
-  bin.position.set(x, 0, z);
-  furniture2.add(bin);
-  const shell = new THREE.MeshStandardMaterial({ color: 0xb9c0c2, roughness: 0.3, metalness: 0.72 });
-  const seam = new THREE.MeshStandardMaterial({ color: 0xaeb7b9, roughness: 0.32, metalness: 0.72 });
-  const dark = new THREE.MeshStandardMaterial({ color: 1843236, roughness: 0.55 });
-  const white = new THREE.MeshStandardMaterial({ color: 16119021, roughness: 0.5 });
-  const red = new THREE.MeshStandardMaterial({ color: 14100264, roughness: 0.5 });
-  const blue = new THREE.MeshStandardMaterial({ color: 1330115, roughness: 0.5 });
-  function add(geometry, material, name) {
-    const object = new THREE.Mesh(geometry, material);
-    object.name = name;
-    object.castShadow = true;
-    object.receiveShadow = true;
-    bin.add(object);
-    return object;
-  }
-  const base = add(new THREE.CylinderGeometry(0.13, 0.145, 0.035, 48), dark, "\u5783\u573E\u6876\u5706\u5F62\u5E95\u5EA7");
-  base.position.y = 0.0175;
-  const collar = add(new THREE.CylinderGeometry(0.14, 0.13, 0.035, 48), shell, "\u5783\u573E\u6876\u5E95\u5EA7\u6536\u53E3");
-  collar.position.y = 0.0525;
-  const control = [
-    [0, 0.055],
-    [0.085, 0.06],
-    [0.145, 0.105],
-    [0.19, 0.17],
-    [0.218, 0.27],
-    [0.225, 0.36],
-    [0.216, 0.46],
-    [0.191, 0.57],
-    [0.155, 0.67],
-    [0.108, 0.755],
-    [0.052, 0.817],
-    [0, 0.84]
-  ];
-  const profile = new THREE.SplineCurve(control.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(100);
-  add(new THREE.LatheGeometry(profile, 80), shell, "\u5375\u5F62\u6876\u8EAB");
-  const accents = [white, red, blue];
-  for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3;
-    const side = new THREE.Group();
-    side.name = `\u5206\u7C7B\u6295\u653E\u53E3 ${i + 1}`;
-    side.rotation.y = a;
-    bin.add(side);
-    const rim = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), accents[i]);
-    rim.name = "\u5206\u7C7B\u6295\u653E\u53E3\u8FB9\u6846";
-    rim.scale.set(0.075, 0.05, 9e-3);
-    rim.position.set(0, 0.598, 0.188);
-    rim.castShadow = true;
-    side.add(rim);
-    const opening = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), dark);
-    opening.name = "\u6DF1\u8272\u6295\u653E\u53E3";
-    opening.scale.set(0.059, 0.034, 8e-3);
-    opening.position.set(0, 0.598, 0.197);
-    side.add(opening);
-    const pts = [];
-    for (let j = 0; j <= 36; j++) {
-      const t = j / 36, y = 0.12 + 0.4 * t;
-      let k = 1;
-      while (k < control.length && control[k][1] < y) k++;
-      const p = control[k - 1], q = control[Math.min(k, control.length - 1)];
-      const r = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]);
-      const spread = 0.67 * Math.sin(Math.PI * t) ** 0.55;
-      pts.push(new THREE.Vector3(Math.sin(spread) * (r + 2e-3), y, Math.cos(spread) * (r + 2e-3)));
-    }
-    for (let j = 36; j >= 0; j--) {
-      const t = j / 36, y = 0.12 + 0.4 * t;
-      let k = 1;
-      while (k < control.length && control[k][1] < y) k++;
-      const p = control[k - 1], q = control[Math.min(k, control.length - 1)];
-      const r = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]);
-      const spread = 0.67 * Math.sin(Math.PI * t) ** 0.55;
-      pts.push(new THREE.Vector3(-Math.sin(spread) * (r + 2e-3), y, Math.cos(spread) * (r + 2e-3)));
-    }
-    const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 1120288 }));
-    outline.name = "\u6876\u8EAB\u5206\u7C7B\u95E8\u7EC6\u7F1D";
-    side.add(outline);
-  }
-  const crown = add(new THREE.CylinderGeometry(0.036, 0.047, 9e-3, 32), seam, "\u9876\u90E8\u538B\u7F29\u76D6");
-  crown.position.y = 0.829;
-  inspect2(bin, "\u5BA2\u5385\u6050\u9F99\u86CB\u5783\u573E\u6876", "\u7EA6 \xD8450 \xD7 \u9AD8 840 mm", "\u86CB\u5F62\u5206\u7C7B\u5783\u573E\u6876\u793A\u610F\uFF0C\u5C3A\u5BF8\u6682\u6309\u5E38\u89C1\u6B3E\u4F30\u7B97");
-  Object.assign(bin.userData, {
-    editorIdentityId: "living-dinosaur-egg-bin",
-    dimensionsMm: { diameter: 450, height: 840 },
-    positionSource: "\u6C99\u53D1\u5DE6\u4FA7\u6682\u653E\uFF0C\u53EF\u62D6\u52A8\u8C03\u6574"
-  });
-  return bin;
+// Reference-matched red 338 x 657 mm living-room egg bin.
+// Reset only the saved appearance once; preserve all saved positions and other edits.
+try {
+ const key='apartment-phone-ITIJrzmF6nr9q3V90pCjYn_V-apartment-v6-module-edits-v1', marker=key+'-egg-red-338-20261224';
+ if (!localStorage.getItem(marker)) {
+  const raw=localStorage.getItem(key);
+  if(raw){ const data=JSON.parse(raw), e=data?.version===1 && data.edits?.['living-dinosaur-egg-bin'];
+   if(e){e.color=null;e.finish='original';localStorage.setItem(key,JSON.stringify(data));}}
+  localStorage.setItem(marker,'1');
+ }
+}catch(e){console.warn('Egg bin appearance migration failed',e);}
+function createDinosaurEggBin({ THREE, furniture: furniture2, inspect: inspect2, x=3.5, z=4.45 }){
+ const bin=new THREE.Group();bin.name='客厅红色太空蛋垃圾桶';bin.position.set(x,0,z);furniture2.add(bin);
+ const red=new THREE.MeshStandardMaterial({color:0xc5232d,roughness:.18,metalness:.12});
+ const darkred=new THREE.LineBasicMaterial({color:0x851922});
+ const shadow=new THREE.MeshStandardMaterial({color:0x781820,roughness:.4});
+ const add=(geometry,material,name,y=0)=>{const m=new THREE.Mesh(geometry,material);m.name=name;m.position.y=y;m.castShadow=true;m.receiveShadow=true;bin.add(m);return m;};
+ add(new THREE.CylinderGeometry(.133,.133,.014,64),red,'红色圆盘底座',.007);
+ add(new THREE.CylinderGeometry(.018,.023,.065,32),red,'底座立柱',.0465);
+ const ctl=[[0,.076],[.05,.09],[.10,.123],[.14,.176],[.161,.24],[.169,.31],[.166,.38],[.151,.454],[.122,.532],[.080,.603],[.038,.645],[0,.657]];
+ const profile=new THREE.SplineCurve(ctl.map(p=>new THREE.Vector2(...p))).getPoints(110);
+ add(new THREE.LatheGeometry(profile,96),red,'亮红卵形桶身');
+ // Curved door seam and circular push lid, subtly inset into the front shell.
+ function rAt(y){let k=1;while(k<profile.length && profile[k].y<y)k++;const p=profile[k-1],q=profile[Math.min(k,profile.length-1)];return p.x+(q.x-p.x)*(y-p.y)/(q.y-p.y);}
+ const door=[];for(let j=0;j<=32;j++){const t=j/32,y=.12+.33*t,r=rAt(y),a=.69*Math.sin(Math.PI*t)**.3;door.push(new THREE.Vector3(Math.sin(a)*(r+.001),y,Math.cos(a)*(r+.001)));}
+ for(let j=32;j>=0;j--){const t=j/32,y=.12+.33*t,r=rAt(y),a=.69*Math.sin(Math.PI*t)**.3;door.push(new THREE.Vector3(-Math.sin(a)*(r+.001),y,Math.cos(a)*(r+.001)));}
+ const outline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(door),darkred);outline.name='前开门细缝';bin.add(outline);
+ const ring=[];for(let j=0;j<=64;j++){const a=j*Math.PI*2/64, y=.535+.044*Math.sin(a), px=.044*Math.cos(a), r=rAt(y);ring.push(new THREE.Vector3(px,y,Math.sqrt(Math.max(0,r*r-px*px))+.001));}
+ const lidRing=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring),darkred);lidRing.name='圆形投放口';bin.add(lidRing);
+ const handle=add(new THREE.BoxGeometry(.044,.006,.004),shadow,'前门把手凹槽',.429);handle.position.z=rAt(.429)+.003;
+ inspect2(bin,'客厅红色太空蛋垃圾桶','直径338 × 高657 mm','按参考图制作；圆盘底座、亮红桶身和前门缝。尺寸按商品图，位置可调整');
+ Object.assign(bin.userData,{editorIdentityId:'living-dinosaur-egg-bin',dimensionsMm:{diameter:338,height:657},positionSource:'保留原有客厅摆放位置，可在修改模型中调整'});return bin;
 }
 
 // tmp/render-native-stage/japanese-kitchen-bin.js?v=kitchen-bin-v1
-function createJapaneseKitchenBin({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, furniture: furniture2, inspect: inspect2, x = 0.8, z = 4.2 }) {
-  const bin = new THREE.Group();
-  bin.name = "\u53A8\u623F\u65E5\u5F0F\u811A\u8E0F\u5783\u573E\u6876";
-  bin.position.set(x, 0, z);
-  bin.rotation.y = -Math.PI / 2;
-  furniture2.add(bin);
-  const ivory = new THREE.MeshStandardMaterial({ color: 15855849, roughness: 0.69, metalness: 0.02 });
-  const lid = new THREE.MeshStandardMaterial({ color: 14868953, roughness: 0.58, metalness: 0.03 });
-  const shadow = new THREE.MeshStandardMaterial({ color: 7830907, roughness: 0.72 });
-  const pedal = new THREE.MeshStandardMaterial({ color: 13225674, roughness: 0.48, metalness: 0.18 });
-  const box2 = (name, w, h, d, radius, material, px2, py2, pz2) => {
-    const mesh2 = new THREE.Mesh(new RoundedBoxGeometry2(w, h, d, 4, radius), material);
-    mesh2.name = name;
-    mesh2.position.set(px2, py2, pz2);
-    mesh2.castShadow = true;
-    mesh2.receiveShadow = true;
-    bin.add(mesh2);
-    return mesh2;
-  };
-  box2("\u6876\u8EAB", 0.226, 0.442, 0.331, 0.016, ivory, 0, 0.242, 0);
-  box2("\u4E0A\u6CBF\u5408\u7F1D", 0.23, 9e-3, 0.335, 4e-3, shadow, 0, 0.466, 0);
-  box2("\u4E0A\u76D6", 0.238, 0.029, 0.344, 9e-3, lid, 0, 0.485, 0);
-  box2("\u5E95\u5EA7", 0.218, 0.021, 0.323, 7e-3, lid, 0, 0.012, 0);
-  box2("\u811A\u8E0F\u677F", 0.1, 0.014, 0.04, 4e-3, pedal, 0, 0.024, -0.155);
-  box2("\u811A\u8E0F\u677F\u9632\u6ED1\u7EB9", 0.072, 3e-3, 4e-3, 1e-3, shadow, 0, 0.032, -0.167);
-  inspect2(
-    bin,
-    "\u53A8\u623F\u65E5\u5F0F\u811A\u8E0F\u5783\u573E\u6876",
-    "\u7EA6 240 \xD7 350 \xD7 \u9AD8 500 mm",
-    "\u7A84\u8EAB\u5E26\u76D6\u811A\u8E0F\u6876\uFF1B\u5C3A\u5BF8\u53CA\u4F4D\u7F6E\u4E3A\u6A21\u578B\u6682\u8BBE\uFF0C\u53EF\u5728\u4FEE\u6539\u6A21\u578B\u4E2D\u8C03\u6574"
-  );
-  Object.assign(bin.userData, {
-    editorIdentityId: "kitchen-japanese-pedal-bin",
-    dimensionsMm: { width: 240, depth: 350, height: 500 },
-    positionSource: "\u53A8\u623F\u6C34\u69FD\u67DC\u524D\u6682\u653E\uFF0C\u4F4D\u7F6E\u548C\u901A\u9053\u51C0\u5BBD\u9700\u73B0\u573A\u6838\u5BF9"
-  });
-  return bin;
+// Reference-matched two-level Japanese kitchen sorting bin. Dimensions are estimated.
+function createJapaneseKitchenBin({ THREE, RoundedBoxGeometry: R, furniture: furniture2, inspect: inspect2, x=.8, z=4.2 }){
+ const bin=new THREE.Group();bin.name='厨房白色上下分层分类垃圾桶';bin.position.set(x,0,z);bin.rotation.y=-Math.PI/2;furniture2.add(bin);
+ const ivory=new THREE.MeshStandardMaterial({color:0xf1f0e9,roughness:.68,metalness:.01});
+ const trim=new THREE.MeshStandardMaterial({color:0xe7e7e1,roughness:.65});
+ const gap=new THREE.MeshStandardMaterial({color:0xa6a7a3,roughness:.8});
+ const white=new THREE.MeshStandardMaterial({color:0xf7f7f2,roughness:.55});
+ const box=(name,w,h,d,r,mat,x,y,z)=>{const m=new THREE.Mesh(new R(w,h,d,4,r),mat);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;bin.add(m);return m;};
+ // Estimate 380 W x 340 D x 750 H mm; image does not specify sizes.
+ box('白色底盘',.36,.032,.31,.008,trim,0,.055,0);
+ box('下层桶体',.37,.292,.325,.015,ivory,0,.218,0);
+ box('下层翻斗前面板',.335,.264,.013,.012,white,0,.225,-.168);
+ box('分层缝',.374,.008,.33,.002,gap,0,.369,0);
+ box('中层横向抽屉',.37,.055,.328,.009,white,0,.401,0);
+ box('中层浅色横缝',.374,.005,.33,.001,gap,0,.430,0);
+ box('上层桶体',.38,.276,.33,.016,ivory,0,.57,0);
+ box('上盖阴影缝',.384,.007,.334,.002,gap,0,.711,0);
+ box('顶部翻盖',.39,.024,.34,.012,white,0,.728,0);
+ box('上盖侧面提手',.026,.028,.23,.008,white,.195,.697,0);
+ box('下层翻斗把手',.11,.012,.018,.005,trim,0,.332,-.177);
+ box('前方脚踏',.09,.016,.047,.006,white,0,.062,-.18);
+ for(const wx of [-.145,.145])for(const wz of [-.125,.125]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.024,24),white);wheel.name='底部脚轮';wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.027,wz);wheel.castShadow=true;bin.add(wheel);
+ }
+ inspect2(bin,'厨房白色上下分层分类垃圾桶','约 390 × 340 × 高740 mm（估算）','上盖、分层抽屉、下层翻斗和脚踏小轮为外形示意；参考图未标尺寸，需核实');
+ Object.assign(bin.userData,{editorIdentityId:'kitchen-japanese-pedal-bin',dimensionsMm:{width:390,depth:340,height:740},positionSource:'保留厨房原位置，尺寸为参考图估算'});return bin;
 }
 
 // tmp/render-native-stage/dimension-annotations.js
@@ -41467,6 +41399,46 @@ var diningDrawing = applyDiningDrawing({ THREE: three_module_exports, model, fur
 var kitchenDrawing = applyKitchenDrawing({ THREE: three_module_exports, model, furniture, M, W, box, group, inspect, entranceFit, pickables });
 var kitchenAppliances = applyKitchenAppliances({ THREE: three_module_exports, model, M, box, group, inspect, pickables });
 var kitchenWaterHeater = applyKitchenWaterHeater({ model, furniture, M, box, group, inspect });
+
+// reference-vintage-fan-20261224: estimated-size decorative model from the supplied photo.
+{
+  const T = three_module_exports;
+  const fan = group('复古银色金属笼罩小风扇', 1.38, 4.04, 0, furniture);
+  const metal = new T.MeshStandardMaterial({color:'#bec4c4', metalness:0.88, roughness:0.24});
+  const dark = new T.MeshStandardMaterial({color:'#747a78', metalness:0.75, roughness:0.34});
+  const timber = new T.MeshStandardMaterial({color:'#d2b68a', roughness:0.72});
+  const cap = cyl(fan,0,2.664,0,0.085,0.067,0.05,metal,32); cap.name='吸顶安装座';
+  rod(fan,[0,2.635,0],[0,2.50,0],0.013,metal).name='吊杆';
+  cyl(fan,0,2.474,0,0.041,0.041,0.068,metal,24).name='风扇机头';
+  const head = new T.Group(); head.name='金属风扇头'; head.position.set(0,2.32,0.015); head.rotation.x=0.25; fan.add(head);
+  const torus = (radius, z, tubeRadius) => { const m = new T.Mesh(new T.TorusGeometry(radius,tubeRadius,8,64),metal); m.position.z=z; head.add(m); return m; };
+  for (const z of [-0.047,0.047]) torus(0.155,z,0.0035).name='金属保护罩外圈';
+  for (const radius of [0.052,0.095,0.13]) torus(radius,0.049,0.0021).name='金属保护罩圆环';
+  for (let i=0;i<12;i++) { const a=Math.PI*2*i/12; rod(head,[0.018*Math.cos(a),0.018*Math.sin(a),0.05],[0.155*Math.cos(a),0.155*Math.sin(a),0.05],0.0018,metal).name='保护罩辐条'; }
+  for (let i=0;i<8;i++) { const a=Math.PI*2*i/8; rod(head,[0.155*Math.cos(a),0.155*Math.sin(a),-0.047],[0.155*Math.cos(a),0.155*Math.sin(a),0.047],0.002,metal); }
+  for (let i=0;i<3;i++) { const a=Math.PI*2*i/3; const blade=new T.Mesh(new T.SphereGeometry(1,24,12),timber); blade.scale.set(0.045,0.082,0.007); blade.position.set(-Math.sin(a)*0.078,Math.cos(a)*0.078,0); blade.rotation.z=a-0.25; blade.name='浅木色扇叶'; head.add(blade); }
+  const hub=new T.Mesh(new T.SphereGeometry(0.023,20,12),dark); hub.position.z=0.025; head.add(hub);
+  for (const x of [-0.095,0.095]) rod(fan,[x,2.32,0.005],[x*0.5,2.47,0],0.006,metal).name='弧形支架';
+  inspect(fan,'厨房复古金属小风扇','风扇尺寸与摆位为示意','参考用户图片；叶片、保护罩与安装高度需按实物和现场复核');
+  fan.userData.editorIdentityId='reference-vintage-fan-20261224';
+
+  const rug=group('厨房蓝红米色方格长地垫', 1.285, 4.32, 0, furniture);
+  const canvas=document.createElement('canvas'); canvas.width=384; canvas.height=1024;
+  const ctx=canvas.getContext('2d'); ctx.fillStyle='#d5c8aa'; ctx.fillRect(0,0,384,1024);
+  for(let row=0;row<12;row++) for(let col=0;col<4;col++) {
+    const x=col*96+7,y=row*85+8; ctx.fillStyle=(row+col)%5===0?'#5e7281':'#486980'; ctx.fillRect(x,y,72,54);
+    ctx.fillStyle='#a55942'; ctx.fillRect(x+24,y+57,27,12);
+  }
+  // Soft woven flecks provide texture while keeping the geometry legible.
+  for(let y=1;y<1024;y+=4){ctx.fillStyle='rgba(241,230,204,0.10)';ctx.fillRect(0,y,384,1);}
+  const tex=new T.CanvasTexture(canvas); tex.colorSpace=T.SRGBColorSpace; tex.anisotropy=4;
+  const rugMaterial=new T.MeshStandardMaterial({map:tex,roughness:0.98});
+  const mat=box(rug,0,0.006,0,0.52,0.012,1.42,rugMaterial,'蓝红米方格织物');
+  mat.castShadow=false; mat.receiveShadow=true;
+  inspect(rug,'厨房蓝红米色格纹长地垫','长度、宽度为示意','图案参考用户图片；地垫放在厨房操作台前，实物尺寸需核对');
+  rug.userData.editorIdentityId='reference-kitchen-runner-20261224';
+}
+
 var redFoldingTable = createRedFoldingTable({ THREE: three_module_exports, furniture, box, rod, group, inspect, x: 1.65, z: 4 });
 var masterDrawing = applyMasterDrawing({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, master });
 var sofaCabinet = applyWoodCabinetInSofaPlace({ THREE: three_module_exports, sofa, M, wood: masterDrawing.cherry });
@@ -41697,6 +41669,70 @@ var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model,
 second = bedroomDrawings.bed;
 applyBauhausBedding({ THREE: three_module_exports, model, master, second, childBed, box, rounded });
 applyBedroomCurtains({ THREE: three_module_exports, furniture, group, box, rod, inspect });
+
+// decorClockCartV20261224 — reference clock and folding-stool trolley.
+function addReferenceClockAndTrolley() {
+  const red = mat('#963e32', 0.36, {metalness:0.22});
+  const paper = mat('#eeeae0', 0.74);
+  const ink = mat('#222628', 0.5);
+  const steel = mat('#b4b9b5', 0.35, {metalness:0.75});
+  const yellow = mat('#e7b817', 0.44);
+  const green = mat('#346346', 0.49);
+  const blue = mat('#416ea3', 0.48);
+  const scarlet = mat('#bb3833', 0.47);
+
+  // A two-sided 330 x 280 x 132 mm clock, on the entry-side kitchen wall.
+  const clock = group('砖红双面三角挂钟', 1.515, 5.76, Math.PI);
+  const outline = new Shape();
+  outline.moveTo(0, 0.12); outline.quadraticCurveTo(0, 0.14, 0.022, 0.14);
+  outline.lineTo(0.29,0.14); outline.quadraticCurveTo(0.35,0.14,0.318,0.105);
+  outline.lineTo(0.047,-0.137); outline.quadraticCurveTo(0,-0.16,0,-0.115);
+  outline.closePath();
+  const casing = new Mesh(new ExtrudeGeometry(outline, {depth:0.132, bevelEnabled:true, bevelThickness:0.003, bevelSize:0.003, bevelSegments:2}), red);
+  casing.position.set(0,1.98,-0.066); casing.name='砖红色三角钟壳'; clock.add(casing);
+  for (const side of [-1,1]) {
+    const face = new Mesh(new ShapeGeometry(outline), paper);
+    face.name='白色钟面'; face.position.set(0.01,1.98,side*0.073); face.scale.set(0.93,0.93,1);
+    face.material=paper.clone(); face.material.side=DoubleSide;
+    clock.add(face);
+    const z=side*0.076;
+    for(let i=0;i<12;i++) {
+      const a=i*Math.PI/6, tick=box(clock, 0.085+Math.sin(a)*0.052, 2.005+Math.cos(a)*0.052, z, 0.006, 0.016, 0.002, ink, '黑色时刻');
+      tick.rotation.z=-a;
+    }
+    const minute=box(clock,0.085,2.028,z+side*0.003,0.004,0.052,0.003,ink,'分针');
+    const hour=box(clock,0.068,2.005,z+side*0.004,0.036,0.005,0.003,ink,'时针');
+    hour.rotation.z=0.4;
+    const second=box(clock,0.103,1.997,z+side*0.005,0.052,0.002,0.003,scarlet,'红色秒针');
+    second.rotation.z=-0.38;
+    const pin=cyl(clock,0.085,2.005,z+side*0.006,0.006,0.006,0.004,steel,16); pin.rotation.x=Math.PI/2;
+  }
+  box(clock,-0.014,1.98,0,0.03,0.13,0.12,red,'挂钟墙面支架');
+  inspect(clock, '砖红双面三角挂钟', '330 × 280 × 132 mm', '按参考图尺寸；暂放厨房与餐区交界的墙侧');
+  clock.userData.editorIdentityId='bauhaus-brick-triangle-clock-20261224';
+
+  // Size of the folding-stool trolley is estimated from the reference photo.
+  const cart = group('彩色折叠凳收纳推车', 2.60, 3.80);
+  const base=cyl(cart,0,0.10,0,0.245,0.245,0.045,green,48); base.name='绿色圆形底座';
+  const top=cyl(cart,0,0.71,0,0.245,0.245,0.045,yellow,48); top.name='黄色圆形台面';
+  const support=cyl(cart,0,0.40,0,0.027,0.027,0.58,yellow,24); support.name='黄色中心立柱';
+  for(let i=0;i<8;i++) {
+    const a=i*Math.PI/4;
+    const holder = new Group(); holder.rotation.y=a; holder.name='折叠凳 '+(i+1); cart.add(holder);
+    const body=rounded(holder,0,0.36,0.155,0.105,0.48,0.06,[blue,green,scarlet,blue,scarlet,green,blue,scarlet][i],0.014,'彩色折叠凳板');
+    rounded(holder,0,0.53,0.188,0.025,0.055,0.004,ink,0.009,'折叠凳提手孔');
+  }
+  for(let i=0;i<4;i++) {
+    const a=i*Math.PI/2, x=Math.cos(a)*0.20, z=Math.sin(a)*0.20;
+    box(cart,x,0.055,z,0.07,0.08,0.06,green,'推车支脚');
+    const wheel=cyl(cart,x,0.025,z,0.026,0.026,0.022,ink,24);wheel.rotation.z=Math.PI/2;wheel.name='黑色脚轮';
+    const hub=cyl(cart,x-0.012,0.025,z,0.011,0.011,0.003,steel,16);hub.rotation.z=Math.PI/2;hub.name='脚轮轴心';
+  }
+  inspect(cart, '彩色折叠凳收纳推车', '约直径 490 × 高 730 mm', '形状和颜色参考图片，尺寸估算；靠餐区墙边暂放，可移动');
+  cart.userData.editorIdentityId='bauhaus-folding-stool-trolley-20261224';
+}
+addReferenceClockAndTrolley();
+
 createDinosaurEggBin({ THREE: three_module_exports, furniture, inspect });
 createJapaneseKitchenBin({ THREE: three_module_exports, RoundedBoxGeometry, furniture, inspect });
 createBalconyBlinds({ THREE: three_module_exports, model });
