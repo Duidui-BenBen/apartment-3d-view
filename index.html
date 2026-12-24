@@ -35496,7 +35496,7 @@ function applyPhotoUpdates({ THREE, model: model2, architecture: architecture2, 
     for (const yy of [0.018, h]) box2(g, 0, yy, 0, w, 0.035, 0.13, W2.ivory);
     if (name === "\u5367\u5BA41\u767D\u6846\u4E09\u8054\u52A8\u73BB\u7483\u79FB\u95E8") {
       // Extend rails towards the washbasin so stacked leaves clear the opening.
-      const extension = 0.9;
+      const extension = 1.75; // slide-cover-vanity-20261224
       for (const yy of [0.018,h]) box2(g,-w/2-extension/2,yy,0,extension,0.035,0.13,W2.ivory,'洗手池侧延伸滑轨');
       for (let i=0;i<count;i++) box2(g,-w/2-extension/2,h-0.035,(i-(count-1)/2)*0.035,extension,0.009,0.012,W2.chrome,'洗手池侧上滑道');
     }
@@ -38380,7 +38380,7 @@ function createArchitectureDoors({ THREE, model: model2 }) {
       assembly.add(pivot);
       if (towardSink) {
         // +x previously parked on the bedroom side; -x is the washbasin side.
-        const sinkX = -width / 2 - leafWidth / 2 - 0.06 + (count - 1 - i) * 0.025;
+        const sinkX = -2.25 + (count - 1 - i) * 0.025; // slide-cover-vanity-20261224
         linkedLeaves.push({pivot, closedX, sinkX});
         pivot.position.x = sinkX;
         continue;
