@@ -41625,6 +41625,42 @@ var kitchenStripedCurtainDoor;
  kitchenStripedCurtainDoor={id:'curtain-kitchen-striped',label:'餐厨尖角门帘',object:g,setOpen,isOpen:()=>opened};
 }
 
+
+// extra-beam-pointed-striped-curtains-20261224: matching independent paired curtains.
+var additionalBeamCurtainDoors = [];
+function addMatchingBeamCurtain({id,label,center,width,z}) {
+  const kitchen = kitchenStripedCurtainDoor.object;
+  const sourcePanels = kitchen.children.filter(o => o.name.startsWith('餐厨几何门帘_'));
+  if (sourcePanels.length !== 2) throw new Error('Kitchen curtain reference not found');
+  const g = new Group(); g.name = label; model.add(g);
+  const top = 2.36, drop = 0.60, gap = 0.02, pw = (width-gap)/2;
+  const sourceWidth=(2.47-0.02)/2;
+  rod(g,[center-width/2-0.015,top+0.018,z],[center+width/2+0.015,top+0.018,z],0.008,M.chrome).name=label+'挂杆';
+  const panels=sourcePanels.map((source,i)=>{
+    const panel=source.clone(false);
+    panel.geometry=source.geometry.clone();
+    panel.geometry.scale(pw/sourceWidth,1,1);
+    panel.rotation.y=0;
+    panel.scale.set(1,1,1);
+    panel.position.set(center+(i?1:-1)*(pw+gap)/2,top-drop/2,z);
+    panel.name=label+'_'+(i?'右':'左');
+    g.add(panel); return panel;
+  });
+  g.userData={label,source:'沿现有梁下客厅侧示意，两片中开，长度和样式与餐厨门帘一致；门洞、轨道和尺寸以现场为准'};
+  const positions=panels.map(p=>p.position.x);
+  let opened=false;
+  function setOpen(value) {
+    opened=!!value;
+    panels.forEach((panel,i)=>{
+      panel.scale.x=opened?0.2:1;
+      panel.position.x=positions[i]+(opened?(i?1:-1)*pw*0.4:0);
+    });
+  }
+  additionalBeamCurtainDoors.push({id,label,object:g,setOpen,isOpen:()=>opened});
+}
+addMatchingBeamCurtain({id:'curtain-vanity-beam',label:'洗手台梁下尖角门帘',center:4.795,width:1.45,z:2.93});
+addMatchingBeamCurtain({id:'curtain-middle-beam',label:'小房间梁下尖角门帘',center:6.58,width:1.90,z:2.93});
+
 var bedroomDrawings = applyBedroomDrawings({ THREE: three_module_exports, model, furniture, M, W, box, rounded, cyl, rod, group, inspect, photoUpdate, second, pickables, cherry: masterDrawing.cherry });
 second = bedroomDrawings.bed;
 applyBauhausBedding({ THREE: three_module_exports, model, master, second, childBed, box, rounded });
@@ -42033,7 +42069,7 @@ for (let i = 0; i < exteriorObjects.length; i++) exteriorObjects[i] = moduleEdit
 var ray = new Raycaster();
 var down;
 dimensionUI = createDimensionAnnotations({ THREE: three_module_exports, root, model, caps, canvas, stage, renderer, controls, getCamera: () => camera, onChange: save });
-var doors = [...createArchitectureDoors({ THREE: three_module_exports, model }), ...createCabinetDoors({ THREE: three_module_exports, model }), ...createExtraDoors({ THREE: three_module_exports, model }), ...createCurtainDoors({ THREE: three_module_exports, model }), ...createBalconyBlindDoors({ model }), ...vanityDrawing.doors, ...sofaCabinet.doors, kitchenStripedCurtainDoor];
+var doors = [...createArchitectureDoors({ THREE: three_module_exports, model }), ...createCabinetDoors({ THREE: three_module_exports, model }), ...createExtraDoors({ THREE: three_module_exports, model }), ...createCurtainDoors({ THREE: three_module_exports, model }), ...createBalconyBlindDoors({ model }), ...vanityDrawing.doors, ...sofaCabinet.doors, kitchenStripedCurtainDoor, ...additionalBeamCurtainDoors];
 var doorUI = createDoorUI({ THREE: three_module_exports, root, model, canvas, renderer, getCamera: () => camera, doors, onChange: updateCaps });
 var cabinetInspector = createDiningCabinetInspector({ THREE: three_module_exports, OrbitControls, root, model });
 modeUI = createInteractionModes({ root, controls, annotations: annotationUI, editor: moduleEditor, dimensions: dimensionUI, doorUI, onModeChange: () => {
