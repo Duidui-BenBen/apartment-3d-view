@@ -41344,8 +41344,9 @@ for (const y of [0.2, 0.6]) {
   for (const z of [-0.435, 0.435]) rod(sofa, [-0.985, y, z], [0.985, y, z], 0.015, M.chrome);
   for (const x of [-0.985, 0.985]) rod(sofa, [x, y, -0.435], [x, y, 0.435], 0.015, M.chrome);
 }
-var table = group("\u692D\u5706\u73BB\u7483\u8336\u51E0", 6.8, 3.47);
+var table = group("\u692D\u5706\u73BB\u7483\u8336\u51E0", 6.5, 3.47);
 inspect(table, "\u8336\u51E0", "1150 \xD7 600", "\u53C2\u8003\u6548\u679C\u56FE\u4F30\u7B97");
+table.userData.editorIdentityId = "m-1mt4rf"; // Preserve any existing saved tea table position.
 var top = cyl(table, 0, 0.37, 0, 0.5, 0.5, 0.018, new MeshPhysicalMaterial({ color: "#d0d9d5", roughness: 0.08, transparent: true, opacity: 0.38, metalness: 0.05, side: DoubleSide }), 64);
 top.scale.set(1.15, 1, 0.6);
 for (const x of [-0.22, 0.22]) {
@@ -41470,6 +41471,27 @@ try {
 } catch {
 }
 var seatOffset = new Vector3(1.33, 0, 0.16).applyAxisAngle(new Vector3(0, 1, 0), cabinetAngle);
+// BLACK_BAUHAUS_SOFA_PREVIEW_20261224: independent compact two-seat leather sofa.
+// Approximate dimensions and location for visualisation; preserve the cabinet and children's area.
+var bauhausBlackSofa = group('黑色包豪斯皮沙发_1400x750', 8.05, 3.75, 0);
+inspect(bauhausBlackSofa, '黑色包豪斯双人皮沙发', '约 1400 × 750 × 730 mm', '参考包豪斯黑皮与镀铬管框架，尺寸及通行距离为示意，需现场核对');
+Object.assign(bauhausBlackSofa.userData, {editorIdentityId:'living-black-bauhaus-sofa-20261224', dimensionsMm:{width:1400,depth:750,height:730}});
+var sofaBlackLeather = clipMat(new MeshStandardMaterial({color:'#191b1b',roughness:0.48,metalness:0.03}));
+var sofaBlackBack = clipMat(new MeshStandardMaterial({color:'#111313',roughness:0.53,metalness:0.02}));
+var sofaBrightSteel = clipMat(new MeshStandardMaterial({color:'#c5cacc',roughness:0.24,metalness:0.88}));
+rounded(bauhausBlackSofa,0,0.255,0,1.30,0.17,0.65,sofaBlackBack,0.055,'沙发底座');
+for (const x of [-0.31,0.31]) {
+ rounded(bauhausBlackSofa,x,0.385,-0.055,0.60,0.16,0.55,sofaBlackLeather,0.055,'黑色皮革坐垫');
+ const cushion=rounded(bauhausBlackSofa,x,0.58,0.245,0.60,0.35,0.16,sofaBlackLeather,0.055,'黑色皮革靠垫');
+ cushion.rotation.x=0.06;
+}
+for (const x of [-0.64,0.64]) {
+ rounded(bauhausBlackSofa,x,0.46,0,0.10,0.23,0.64,sofaBlackLeather,0.045,'黑色皮革扶手');
+ for (const z of [-0.33,0.33]) rod(bauhausBlackSofa,[x,0.03,z],[x,0.57,z],0.014,sofaBrightSteel).name='抛光金属支架';
+ rod(bauhausBlackSofa,[x,0.57,-0.33],[x,0.57,0.33],0.014,sofaBrightSteel).name='金属扶手框架';
+ rod(bauhausBlackSofa,[x,0.10,-0.33],[x,0.10,0.33],0.014,sofaBrightSteel).name='金属底部框架';
+}
+for (const z of [-0.33,0.33]) rod(bauhausBlackSofa,[-0.64,0.10,z],[0.64,0.10,z],0.014,sofaBrightSteel).name='金属横杆';
 // A low, compact play area takes the place of the green seat.
 var childOffset = new Vector3(1.75, 0, -0.10).applyAxisAngle(new Vector3(0, 1, 0), cabinetAngle);
 var childPlay = group("儿童活动区", cabinetX + childOffset.x, cabinetZ + childOffset.z, cabinetAngle);
