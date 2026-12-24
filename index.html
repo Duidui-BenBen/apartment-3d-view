@@ -39098,31 +39098,72 @@ function createDinosaurEggBin({ THREE, furniture: furniture2, inspect: inspect2,
 
 // tmp/render-native-stage/japanese-kitchen-bin.js?v=kitchen-bin-v1
 // Reference-matched two-level Japanese kitchen sorting bin. Dimensions are estimated.
+// Japanese sorting bin visual revision 20261224: lidded top, drawer, tilt bin and casters.
 function createJapaneseKitchenBin({ THREE, RoundedBoxGeometry: R, furniture: furniture2, inspect: inspect2, x=.8, z=4.2 }){
- const bin=new THREE.Group();bin.name='厨房白色上下分层分类垃圾桶';bin.position.set(x,0,z);bin.rotation.y=-Math.PI/2;furniture2.add(bin);
- const ivory=new THREE.MeshStandardMaterial({color:0xf1f0e9,roughness:.68,metalness:.01});
- const trim=new THREE.MeshStandardMaterial({color:0xe7e7e1,roughness:.65});
- const gap=new THREE.MeshStandardMaterial({color:0xa6a7a3,roughness:.8});
- const white=new THREE.MeshStandardMaterial({color:0xf7f7f2,roughness:.55});
- const box=(name,w,h,d,r,mat,x,y,z)=>{const m=new THREE.Mesh(new R(w,h,d,4,r),mat);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;bin.add(m);return m;};
- // Estimate 380 W x 340 D x 750 H mm; image does not specify sizes.
- box('白色底盘',.36,.032,.31,.008,trim,0,.055,0);
- box('下层桶体',.37,.292,.325,.015,ivory,0,.218,0);
- box('下层翻斗前面板',.335,.264,.013,.012,white,0,.225,-.168);
- box('分层缝',.374,.008,.33,.002,gap,0,.369,0);
- box('中层横向抽屉',.37,.055,.328,.009,white,0,.401,0);
- box('中层浅色横缝',.374,.005,.33,.001,gap,0,.430,0);
- box('上层桶体',.38,.276,.33,.016,ivory,0,.57,0);
- box('上盖阴影缝',.384,.007,.334,.002,gap,0,.711,0);
- box('顶部翻盖',.39,.024,.34,.012,white,0,.728,0);
- box('上盖侧面提手',.026,.028,.23,.008,white,.195,.697,0);
- box('下层翻斗把手',.11,.012,.018,.005,trim,0,.332,-.177);
- box('前方脚踏',.09,.016,.047,.006,white,0,.062,-.18);
- for(const wx of [-.145,.145])for(const wz of [-.125,.125]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.024,24),white);wheel.name='底部脚轮';wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.027,wz);wheel.castShadow=true;bin.add(wheel);
+ const bin = new THREE.Group();
+ bin.name='厨房白色日式分类垃圾桶';
+ bin.position.set(x,0,z); bin.rotation.y=-Math.PI/2; furniture2.add(bin);
+ const body=new THREE.MeshStandardMaterial({color:0xe2e2dd,roughness:.62});
+ const face=new THREE.MeshStandardMaterial({color:0xefefea,roughness:.55});
+ const lid=new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.47});
+ const shadow=new THREE.MeshStandardMaterial({color:0x92948f,roughness:.85});
+ const inset=new THREE.MeshStandardMaterial({color:0xc7c8c2,roughness:.75});
+ const box=(name,w,h,d,r,mat,x,y,z)=>{ const o=new THREE.Mesh(new R(w,h,d,4,r),mat); o.name=name; o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; bin.add(o); return o; };
+ // Overall dimensions estimated because the reference photo contains no measurements.
+ box('带脚轮底架',.36,.035,.305,.008,body,0,.065,0);
+ box('上层桶体',.375,.31,.32,.019,body,0,.553,0);
+ box('上层前面圆角面板',.362,.297,.015,.015,face,0,.551,-.164);
+ box('上盖下面的缝隙',.381,.008,.326,.003,shadow,0,.712,0);
+ box('上掀圆角盖',.39,.025,.338,.012,lid,0,.728,0);
+ box('盖前边缘凸唇',.345,.009,.012,.004,face,0,.716,-.174);
+ // Side clips/handles curve down along both edges of the top bin.
+ for(const sx of [-1,1]){
+  box('上盖侧提手',.022,.022,.245,.008,lid,sx*.193,.708,0);
+  box('侧提手固定端',.02,.037,.045,.007,face,sx*.19,.690,.105);
  }
- inspect2(bin,'厨房白色上下分层分类垃圾桶','约 390 × 340 × 高740 mm（估算）','上盖、分层抽屉、下层翻斗和脚踏小轮为外形示意；参考图未标尺寸，需核实');
- Object.assign(bin.userData,{editorIdentityId:'kitchen-japanese-pedal-bin',dimensionsMm:{width:390,depth:340,height:740},positionSource:'保留厨房原位置，尺寸为参考图估算'});return bin;
+ // Horizontal shallow pull-out drawer separating the top and bottom containers.
+ box('抽屉上方缝',.375,.006,.326,.002,shadow,0,.392,0);
+ box('中间浅抽屉',.37,.060,.321,.010,face,0,.359,0);
+ box('抽屉前缘',.352,.050,.014,.007,lid,0,.360,-.166);
+ box('抽屉凹形把手暗部',.105,.009,.004,.003,inset,0,.342,-.175);
+ box('抽屉下方缝',.375,.006,.326,.002,shadow,0,.326,0);
+ // Framed lower compartment with a distinctly tapered, softly rounded tilt-out front.
+ box('下层桶身',.365,.245,.315,.015,body,0,.203,0);
+ function bucketShape(widthTop,widthBottom,yTop,yBottom,z,material,name){
+  const s=new THREE.Shape(),rt=.016, rb=.015, top=widthTop/2,bot=widthBottom/2;
+  s.moveTo(-top+rt,yTop); s.lineTo(top-rt,yTop); s.quadraticCurveTo(top,yTop,top-.002,yTop-rt);
+  s.lineTo(bot,yBottom+rb); s.quadraticCurveTo(bot-.001,yBottom,bot-rb,yBottom);
+  s.lineTo(-bot+rb,yBottom); s.quadraticCurveTo(-bot,yBottom,-bot,yBottom+rb);
+  s.lineTo(-top+.002,yTop-rt); s.quadraticCurveTo(-top,yTop,-top+rt,yTop);
+  const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.008,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2}),material);
+  m.name=name;m.position.z=z;m.castShadow=true;m.receiveShadow=true;bin.add(m);return m;
+ }
+ bucketShape(.354,.327,.319,.085,-.171,shadow,'下层翻斗轮廓缝');
+ bucketShape(.341,.316,.312,.091,-.181,face,'梯形下翻桶门');
+ box('翻斗圆角上缘',.321,.015,.013,.006,lid,0,.304,-.187);
+ box('翻斗下沿',.277,.008,.009,.003,inset,0,.105,-.187);
+ box('脚踏连杆',.055,.022,.048,.006,body,0,.061,-.172);
+ box('前方脚踏',.090,.018,.065,.007,lid,0,.063,-.201);
+ // Four white castors with dark axles, including their visible swivel forks.
+ for(const wx of [-.145,.145]) for(const wz of [-.115,.115]){
+  box('脚轮连接座',.024,.020,.024,.004,body,wx,.052,wz);
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,.019,24),lid);
+  w.name='底部脚轮'; w.rotation.z=Math.PI/2; w.position.set(wx,.023,wz);w.castShadow=true;bin.add(w);
+  const pin=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.021,16),inset);
+  pin.rotation.z=Math.PI/2;pin.position.set(wx,.023,wz);bin.add(pin);
+ }
+ // Small printed product label on front, as in the supplied Japanese-style reference.
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+ const c=canvas.getContext('2d');c.fillStyle='#f1f1ec';c.fillRect(0,0,256,256);c.fillStyle='#474947';
+ c.font='bold 25px sans-serif';c.fillText('キッチン',17,38);c.font='bold 28px sans-serif';c.fillText('スリム 分別',17,77);
+ c.font='16px sans-serif';c.fillText('乾湿分離',17,107);c.fillText('日々の暮らしを快適に',17,132);
+ c.fillRect(16,146,92,3); c.font='bold 15px sans-serif';c.fillText('SORTING BIN',17,174);
+ c.strokeStyle='#888a85';c.lineWidth=2;c.strokeRect(141,105,73,107);c.strokeRect(149,113,57,45);c.strokeRect(149,164,57,39);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const label=new THREE.Mesh(new THREE.PlaneGeometry(.106,.112),new THREE.MeshBasicMaterial({map:texture}));
+ label.name='日式分类标签';label.position.set(0,.555,-.173);label.rotation.y=Math.PI;bin.add(label);
+ inspect2(bin,'厨房白色日式分类垃圾桶','约 390 × 340 × 高740 mm（估算）','参考图示意：翻盖上桶、中部浅抽屉、下翻斗、脚踏与脚轮；尺寸请以实物为准');
+ Object.assign(bin.userData,{editorIdentityId:'kitchen-japanese-pedal-bin',dimensionsMm:{width:390,depth:340,height:740},positionSource:'保留原有厨房位置，可在修改模型中调整'});return bin;
 }
 
 // tmp/render-native-stage/dimension-annotations.js
