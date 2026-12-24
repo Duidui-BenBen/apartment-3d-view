@@ -1315,7 +1315,7 @@ svg.lucide {
   </aside>
   <aside id="apt-door-panel" aria-label="门、抽屉和窗帘开合" hidden>
     <div class="viz-row apt-panel-head"><span>开关门</span><button class="btn" type="button" data-exit-mode>退出开关门</button></div>
-    <p class="text-small">点击模型中可操作的门、抽屉或窗帘，也可以从列表选择。窗帘左右两侧一起拉开或拉合。右键平移，滚轮缩放；按 Esc 返回浏览。</p>
+    <p class="text-small">点击模型中可操作的门、抽屉或窗帘，也可以从列表选择。小房间玻璃门窗帘向右侧收拢，其他窗帘按各自方式开合。右键平移，滚轮缩放；按 Esc 返回浏览。</p>
     <label class="form-label" for="apt-door-list">选择门、抽屉或窗帘</label>
     <select class="form-select" id="apt-door-list"><option value="">请选择</option></select>
     <div class="viz-row"><button class="btn btn-primary" type="button" id="apt-door-toggle" disabled>打开所选</button><button class="btn" type="button" id="apt-door-close-all">关闭全部</button></div>
@@ -38953,7 +38953,10 @@ function createCurtainDoors({ THREE, model: model2 }) {
     const max = right.geometry.boundingBox.max.x;
     const middle = (min + max) / 2;
     if (!(max > min)) continue;
-    const gathered = [left.geometry, right.geometry];
+    // Middle-room glass-door curtain gathers as one stack on the right when viewed from the living room.
+    const oneSide = name === "\u513F\u7AE5\u623F\u73BB\u7483\u79FB\u95E8\u7A97\u5E18";
+    const stack = Math.min(0.30, (max - min) * 0.22);
+    const gathered = oneSide ? [drawnGeometry(left, max - stack, max - stack / 2), drawnGeometry(right, max - stack / 2, max)] : [left.geometry, right.geometry];
     const drawn = [drawnGeometry(left, min, middle), drawnGeometry(right, middle, max)];
     let open = true;
     const setOpen = (value) => {
@@ -38961,6 +38964,7 @@ function createCurtainDoors({ THREE, model: model2 }) {
       left.geometry = open ? gathered[0] : drawn[0];
       right.geometry = open ? gathered[1] : drawn[1];
     };
+    if (oneSide) setOpen(true);
     entries.push({ id: "curtain-" + name, label: name, object: curtain, setOpen, isOpen: () => open });
   }
   curtainMotionCache.set(model2, entries);
