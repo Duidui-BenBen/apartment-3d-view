@@ -35487,8 +35487,19 @@ function applyPhotoUpdates({ THREE, model: model2, architecture: architecture2, 
     const kitchenGrille = name === "\u9910\u53A8\u767D\u6846\u73BB\u7483\u79FB\u95E8";
     g.userData = { label: name, size: `${Math.round(w * 1e3)} \xD7 2350`, source: kitchenGrille ? "\u5BBD\u5EA6\u636E\u56FE\u7EB8\uFF1B\u9AD8\u5EA6\u6309\u7167\u7247\u4F30\u7B97\uFF1B\u95E8\u6247\u6A2A\u5411\u7EC6\u683C\u6805\u6309\u53C2\u8003\u56FE\u793A\u610F" : "\u4FDD\u7559\u539F\u95E8\u6D1E\u53CA\u6ED1\u8F68\u5C3A\u5BF8\uFF1B\u767D\u8272\u7EC6\u5206\u683C\u4E0E\u4E0B\u90E8\u5B9E\u677F\u6309\u7528\u6237\u53C2\u8003\u56FE\u793A\u610F" };
     sliding.push(g);
-    for (const xx of [-w / 2, w / 2]) box2(g, xx, h / 2, 0, 0.045, h, 0.12, W2.ivory);
+    // slide-to-sink-no-corner-post-20261224: retain outer jambs and tracks.
+    const openCorner = name === "\u5367\u5BA41\u767D\u6846\u4E09\u8054\u52A8\u73BB\u7483\u79FB\u95E8" || name === "\u5367\u5BA41\u4FA7\u9762\u73BB\u7483\u79FB\u95E8";
+    for (const xx of [-w / 2, w / 2]) {
+      const jamb = box2(g, xx, h / 2, 0, 0.045, h, 0.12, W2.ivory);
+      if (openCorner && xx < 0) { jamb.visible=false; jamb.name='已移除的转角固定立柱'; }
+    }
     for (const yy of [0.018, h]) box2(g, 0, yy, 0, w, 0.035, 0.13, W2.ivory);
+    if (name === "\u5367\u5BA41\u767D\u6846\u4E09\u8054\u52A8\u73BB\u7483\u79FB\u95E8") {
+      // Extend rails towards the washbasin so stacked leaves clear the opening.
+      const extension = 0.9;
+      for (const yy of [0.018,h]) box2(g,-w/2-extension/2,yy,0,extension,0.035,0.13,W2.ivory,'洗手池侧延伸滑轨');
+      for (let i=0;i<count;i++) box2(g,-w/2-extension/2,h-0.035,(i-(count-1)/2)*0.035,extension,0.009,0.012,W2.chrome,'洗手池侧上滑道');
+    }
     for (let i = 0; i < count; i++) {
       const zz = (i - (count - 1) / 2) * 0.035, xx = w / 2 - pw / 2 - 0.035 - i * 0.095;
       box2(g, 0, h - 0.035, zz, w, 9e-3, 0.012, W2.chrome);
@@ -38347,11 +38358,13 @@ function createArchitectureDoors({ THREE, model: model2 }) {
   for (const [name, label2, width, count, grille] of sliding) {
     const assembly = model2.getObjectByName(name);
     if (!assembly) continue;
-    const children = [...assembly.children];
+    const children = [...assembly.children].filter(o => o.name !== '洗手池侧延伸滑轨' && o.name !== '洗手池侧上滑道');
     const slatCount = grille ? Math.floor((2.35 - 0.15) / 0.045) + 1 : 0;
     const chunk = 7 + slatCount;
     if (children.length !== 4 + count * chunk) continue;
     const leafWidth = width / count + 0.025;
+    const towardSink = name === "\u5367\u5BA41\u767D\u6846\u4E09\u8054\u52A8\u73BB\u7483\u79FB\u95E8";
+    const linkedLeaves = [];
     for (let i = 0; i < count; i++) {
       const openX = width / 2 - leafWidth / 2 - 0.035 - i * 0.095;
       const closedX = width / 2 - leafWidth / 2 - i * (width - leafWidth) / (count - 1);
@@ -38365,6 +38378,13 @@ function createArchitectureDoors({ THREE, model: model2 }) {
       }
       pivot.position.x = openX;
       assembly.add(pivot);
+      if (towardSink) {
+        // +x previously parked on the bedroom side; -x is the washbasin side.
+        const sinkX = -width / 2 - leafWidth / 2 - 0.06 + (count - 1 - i) * 0.025;
+        linkedLeaves.push({pivot, closedX, sinkX});
+        pivot.position.x = sinkX;
+        continue;
+      }
       let open = true;
       doors2.push({
         id: "architecture-slide-" + name + "-" + (i + 1),
@@ -38377,6 +38397,14 @@ function createArchitectureDoors({ THREE, model: model2 }) {
         isOpen() {
           return open;
         }
+      });
+    }
+    if (towardSink && linkedLeaves.length === count) {
+      let open = true;
+      doors2.push({
+        id: 'architecture-slide-middle-room-to-sink', label: '小房间玻璃门（向洗手池侧推）', object: assembly,
+        setOpen(value) { open=!!value; for (const leaf of linkedLeaves) leaf.pivot.position.x=open?leaf.sinkX:leaf.closedX; },
+        isOpen() { return open; }
       });
     }
   }
