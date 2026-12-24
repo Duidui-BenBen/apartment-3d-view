@@ -40193,32 +40193,33 @@ function applyBalconyDrawing({ THREE, model: model2, balconyCabinet: balconyCabi
   return cabinet2;
 }
 
-// tmp/render-native-stage/bedding-update.js?v=gray-black-stripes-20261224
+// soft-gray-bedding-20261224-v1: warm light fabric, fine spaced stripes
 function applyBauhausBedding({ THREE, model: model2, master: master2, second: second2, childBed: childBed2, box: box2, rounded: rounded2 }) {
-  const blue = new THREE.MeshStandardMaterial({ color: "#777774", roughness: 0.95 });
+  const blue = new THREE.MeshStandardMaterial({ color: "#e5e2da", roughness: 0.95 });
+  const sheet = new THREE.MeshStandardMaterial({ color: "#bcb9b1", roughness: 0.97 });
+  const cushionBlue = new THREE.MeshStandardMaterial({ color: "#284d8b", roughness: 0.96 });
   blue.name = "\u7EAF\u7070\u9ED1\u5E8A\u5355";
-  const edge = new THREE.MeshStandardMaterial({ color: "#404143", roughness: 0.94 });
+  const edge = new THREE.MeshStandardMaterial({ color: "#d4d1c8", roughness: 0.96 });
   edge.name = "\u7070\u9ED1\u88AB\u5957\u8FB9\u7F18";
   function stripedFabric(w, d) {
     const canvas2 = document.createElement("canvas");
     canvas2.width = 256;
     canvas2.height = 256;
     const c = canvas2.getContext("2d");
-    c.fillStyle = "#777774";
+    c.fillStyle = "#e8e6df";
     c.fillRect(0, 0, 256, 256);
-    // Woven charcoal stripes over a warm gray ground, with slim muted light accents.
-    c.fillStyle = "#353638";
-    c.fillRect(12, 0, 42, 256);
-    c.fillRect(144, 0, 20, 256);
-    c.fillStyle = "#b5b4af";
-    c.fillRect(68, 0, 5, 256);
-    c.fillRect(179, 0, 5, 256);
+    // Thin, gently varied charcoal lines with generous warm-white space.
+    c.fillStyle = "#545454";
+    c.fillRect(25, 0, 3, 256);
+    c.fillRect(147, 0, 2, 256);
+    c.fillStyle = "#85847f";
+    c.fillRect(158, 0, 1, 256);
     c.fillStyle = "rgba(255,255,255,0.035)";
     for (let y = 0; y < 256; y += 4) c.fillRect(0, y, 256, 1);
     const map = new THREE.CanvasTexture(canvas2);
     map.colorSpace = THREE.SRGBColorSpace;
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(w / 0.28, 1);
+    map.repeat.set(w / 0.40, 1);
     map.anisotropy = 4;
     return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
   }
@@ -40242,7 +40243,7 @@ function applyBauhausBedding({ THREE, model: model2, master: master2, second: se
     linens.rotation.y = turn;
     bed2.add(linens);
     const sheetWidth = width - 0.06, sheetLength = length - 0.07;
-    box2(linens, 0, top2 + 6e-3, 0, sheetWidth, 0.012, sheetLength, stripedFabric(sheetWidth, sheetLength), "\u7070\u9ED1\u6761\u7EB9\u5E8A\u5355");
+    box2(linens, 0, top2 + 6e-3, 0, sheetWidth, 0.012, sheetLength, sheet, "\u7070\u9ED1\u6761\u7EB9\u5E8A\u5355");
     const qWidth = width - 0.1, qLength = length * 0.68, qZ = length * 0.13, qHeight = 0.045;
     rounded2(linens, 0, top2 + 0.012 + qHeight / 2, qZ, qWidth, qHeight, qLength, edge, 0.016, "\u7070\u9ED1\u6761\u7EB9\u88AB\u5957");
     const quiltTop = stripedFabric(qWidth - 0.025, qLength - 0.025);
@@ -40258,6 +40259,10 @@ function applyBauhausBedding({ THREE, model: model2, master: master2, second: se
       pillowTop.name = "\u7070\u9ED1\u6761\u7EB9\u6795\u5957";
       surface(p, pWidth - 0.035, pDepth - 0.035, top2 + 0.083, pZ, pillowTop, "\u7070\u9ED1\u6761\u7EB9\u6795\u9762");
     }
+    // One small, low blue accent cushion rests over the upper quilt.
+    const accentWidth = Math.min(0.32, width * 0.32);
+    const accentDepth = Math.min(0.20, length * 0.12);
+    rounded2(linens, 0, top2 + 0.095, pZ + pDepth / 2 + 0.16, accentWidth, 0.07, accentDepth, cushionBlue, 0.026, "纯蓝小靠枕");
     Object.assign(linens.userData, { style: "\u7070\u9ED1\u6761\u7EB9", pieces: ["\u5E8A\u5355", "\u88AB\u5957", "\u6795\u5957", "\u6795\u5957"], dimensions: "\u4F9D\u636E\u5E8A\u9762\u6682\u62DF" });
   }
   install(master2, { width: 1.45, length: 1.9, top: 0.48, editorId: "m-1wjlfh8" });
