@@ -1306,7 +1306,7 @@ svg.lucide {
       <div id="apt-edit-error" role="alert" hidden></div>
     </form>
     <label class="form-check"><input class="form-check-input" id="apt-edit-snap" type="checkbox" checked><span class="form-check-label">拖动吸附 10 mm</span></label>
-    <label class="form-check"><input class="form-check-input" id="apt-edit-collision" type="checkbox" checked><span class="form-check-label">拖动时碰撞提示</span></label><p class="text-small text-muted">拖动时可自由移动，碰撞时物件标红；松手后如仍碰撞则回到最近的可放置位置。检测采用近似包围盒，涵盖主要家具和横梁；旋转、缩放、复制及门的开合暂不检测。已有重叠可向外移出。</p>
+    <label class="form-check"><input class="form-check-input" id="apt-edit-collision" type="checkbox" checked><span class="form-check-label">拖动时碰撞提示</span></label><p class="text-small text-muted">移动工具拖动时，距家具边缘或中心 3.5 厘米内显示参考线，距 10 厘米网格线 1.5 厘米内显示参考线，不自动吸附。选中物件后用方向键移动 1 厘米，按住 Shift 每次 10 厘米。拖动时可自由移动，碰撞时物件标红；松手后如仍碰撞则回到最近的可放置位置。检测采用近似包围盒，涵盖主要家具和横梁；旋转、缩放、复制及门的开合暂不检测。已有重叠可向外移出。</p>
     <div class="viz-row"><button class="btn" id="apt-edit-undo" type="button" disabled>撤销</button><button class="btn" id="apt-edit-redo" type="button" disabled>重做</button><button class="btn" id="apt-edit-export" type="button">导出方案</button><button class="btn" id="apt-edit-import" type="button">导入方案</button></div>
     <input id="apt-edit-file" type="file" accept=".json,application/json" hidden>
     <p class="text-small" id="apt-edit-compat" role="status" hidden></p>
@@ -37350,6 +37350,57 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
   helper.renderOrder = 999;
   helper.visible = false;
   scene2.add(helper);
+  // move-guides-arrows-20261225: guides show proximity only; they never snap the model.
+  const moveGuides = new THREE.Group();
+  moveGuides.name = '移动对齐参考线';
+  moveGuides.visible = false;
+  const guideMaterial = new THREE.LineBasicMaterial({ color: 0x1b75dd, depthTest: false, transparent: true, opacity: .95 });
+  for (let i = 0; i < 2; i++) {
+    const line = new THREE.Line(new THREE.BufferGeometry(), guideMaterial);
+    line.renderOrder = 2000;
+    line.frustumCulled = false;
+    moveGuides.add(line);
+  }
+  scene2.add(moveGuides);
+  function hideMoveGuides() { moveGuides.visible = false; for (const l of moveGuides.children) l.visible = false; }
+  function makeGuideReferences(r) {
+    const related = (a, b) => { for (let p = a; p; p = p.parent) if (p === b) return true; return false; };
+    return records.filter(o => o !== r && o.exists && !o.deleted && visible(o.wrapper) && isCollisionFurniture(o) && !related(o.wrapper, r.wrapper) && !related(r.wrapper, o.wrapper))
+      .map(o => collisionBox(o)).filter(b => !b.isEmpty());
+  }
+  function updateMoveGuides(d) {
+    if (!d.guideBox || d.guideBox.isEmpty()) return hideMoveGuides();
+    const current = d.guideBox.clone().translate(d.r.wrapper.getWorldPosition(new THREE.Vector3()).sub(d.anchor));
+    const center = current.getCenter(new THREE.Vector3());
+    for (const [i, axis] of ['x', 'z'].entries()) {
+      const other = axis === 'x' ? 'z' : 'x';
+      const moving = [current.min[axis], center[axis], current.max[axis]];
+      let best = null;
+      for (const box of d.guideRefs) {
+        const c = box.getCenter(new THREE.Vector3());
+        if (Math.abs(c[other] - center[other]) > 2.0) continue;
+        for (const a of moving) for (const b of [box.min[axis], c[axis], box.max[axis]]) {
+          const error = Math.abs(a-b);
+          if (error <= .035 && (!best || error < best.error))
+            best = { coordinate: b, from: Math.min(current.min[other], box.min[other])-.18, to: Math.max(current.max[other], box.max[other])+.18, error };
+        }
+      }
+      // Ground grid is 10 cm; only the object's center is compared.
+      if (!best) {
+        const grid = Math.round(center[axis] * 10) / 10, error = Math.abs(grid-center[axis]);
+        if (error <= .015) best = {coordinate:grid, from:current.min[other]-.3, to:current.max[other]+.3, error};
+      }
+      const line = moveGuides.children[i];
+      line.visible = !!best;
+      if (best) {
+        const y = Math.max(.025, current.min.y + .018);
+        const a = axis === 'x' ? new THREE.Vector3(best.coordinate,y,best.from) : new THREE.Vector3(best.from,y,best.coordinate);
+        const b = axis === 'x' ? new THREE.Vector3(best.coordinate,y,best.to) : new THREE.Vector3(best.to,y,best.coordinate);
+        line.geometry.setFromPoints([a,b]);
+      }
+    }
+    moveGuides.visible = moveGuides.children.some(l => l.visible);
+  }
   const transform = new TransformControls(getCamera(), canvas2);
   transform.enabled = false;
   transform.setSpace("local");
@@ -37866,7 +37917,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
         stop(e);
         const collision = collisionBegin(r);
         if (collision) collision.initialBox = collision.box.clone();
-        drag = { id: e.pointerId, before: snapshot(), point, anchor, plane, r, collision, lastValid: anchor.clone(), start: [e.clientX, e.clientY], moved: false, blocked: false };
+        drag = { id: e.pointerId, before: snapshot(), point, anchor, plane, r, collision, guideBox: collisionBox(r), guideRefs: makeGuideReferences(r), lastValid: anchor.clone(), start: [e.clientX, e.clientY], moved: false, blocked: false };
         controls2.enabled = false;
         canvas2.setPointerCapture(e.pointerId);
         return;
@@ -37896,6 +37947,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     const blocked = collisionPreview(drag.collision, target.clone().sub(drag.anchor));
     drag.r.wrapper.position.copy(drag.r.wrapper.parent.worldToLocal(target.clone()));
     drag.blocked = blocked;
+    updateMoveGuides(drag);
     if (!blocked) drag.lastValid.copy(target);
     setDragHighlight(drag, blocked);
     if (blocked) say('当前位置与其他物件重叠，松手后将回到最近的可放置位置。');
@@ -37923,6 +37975,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       stop(e);
       const d = drag;
       drag = null;
+      hideMoveGuides();
       setDragHighlight(d, false);
       if (d.blocked) d.r.wrapper.position.copy(d.r.wrapper.parent.worldToLocal(d.lastValid.clone()));
       helperDirty = true;
@@ -37951,6 +38004,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       controls2.enabled = true;
       applyAll(before);
     }
+    hideMoveGuides();
     if (!drag) return;
     const d = drag;
     drag = null;
@@ -38193,8 +38247,41 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
   document.addEventListener("pointerdown", (e) => {
     if (!menu.contains(e.target)) hideMenu();
   }, true);
+  function nudgeSelected(e) {
+    const cameraForward = new THREE.Vector3();
+    getCamera().getWorldDirection(cameraForward);
+    cameraForward.y = 0;
+    if (cameraForward.lengthSq() < 1e-6) cameraForward.set(0, 0, -1);
+    // Pick the nearest world axis to the camera's forward direction. The
+    // perpendicular axis therefore always maps to screen-left/right.
+    const f = Math.abs(cameraForward.x) > Math.abs(cameraForward.z)
+      ? new THREE.Vector3(Math.sign(cameraForward.x) || 1, 0, 0)
+      : new THREE.Vector3(0, 0, Math.sign(cameraForward.z) || -1);
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    const direction = e.key === 'ArrowUp' ? f : e.key === 'ArrowDown' ? f.clone().negate() : e.key === 'ArrowRight' ? right : right.negate();
+    const delta = direction.multiplyScalar(e.shiftKey ? .1 : .01);
+    const info = collisionBegin(selected);
+    // collisionMove checks intermediate steps and worsening existing overlaps.
+    if (info && collisionMove(info, delta).blocked) {
+      say('该方向有碰撞，未移动。');
+      return;
+    }
+    const before = snapshot(), r = selected;
+    const target = r.wrapper.getWorldPosition(new THREE.Vector3()).add(delta);
+    if (Math.abs(target.x) > 30 || Math.abs(target.z) > 30) return;
+    r.wrapper.position.copy(r.wrapper.parent.worldToLocal(target));
+    helperDirty = true;
+    commit(before);
+    say('已按方向键移动 ' + (e.shiftKey ? '10' : '1') + ' 厘米。');
+  }
   window.addEventListener("keydown", (e) => {
-    if (!active || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (!active || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || e.isComposing) return;
+    if (selected && visible(selected.wrapper) && !drag && !transform.dragging && !e.altKey && !e.ctrlKey && !e.metaKey && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      nudgeSelected(e);
+      return;
+    }
     if (e.key === "Escape") {
       hideMenu();
       return;
@@ -38250,7 +38337,7 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
       saved = snapshot();
     } catch {
     }
-  }, rootFor: (o) => byObject.get(o)?.wrapper || o, records, helper, transform };
+  }, rootFor: (o) => byObject.get(o)?.wrapper || o, records, helper, transform, moveGuides };
 }
 
 // tmp/render-native-stage/interaction-modes.js?v=door-controls-v3
