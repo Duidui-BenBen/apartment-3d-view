@@ -35726,8 +35726,9 @@ function applyPhotoUpdates({ THREE, model: model2, architecture: architecture2, 
   trackSteel.clippingPlanes = W2.chrome.clippingPlanes;
   box2(track, 0, 2.665, 0, 2.85, 0.045, 0.045, trackSteel, "\u4E0D\u9508\u94A2\u706F\u8F68");
   const spotHeads = [];
-  for (let i = 0; i < 5; i++) {
-    const x = (i - 2) * 0.62, head = group2("\u8F68\u9053\u5C04\u706F_" + (i + 1), x, 0, 0, track);
+  // two-track-lights-20261225: seven evenly spaced heads on the existing rail
+  for (let i = 0; i < 7; i++) {
+    const x = (i - 3) * (1.24 / 3), head = group2("\u8F68\u9053\u5C04\u706F_" + (i + 1), x, 0, 0, track);
     head.position.y = 2.48;
     head.rotation.x = -0.3;
     box2(track, x, 2.625, 0, 0.1, 0.035, 0.07, trackSteel, "\u8F68\u9053\u706F\u8FDE\u63A5\u5EA7");
@@ -35741,11 +35742,11 @@ function applyPhotoUpdates({ THREE, model: model2, architecture: architecture2, 
     light.target.position.set(x, 1.35, 0.36);
     track.add(light, light.target);
   }
-  inspect2(track, "\u4E0D\u9508\u94A2\u8F68\u9053\u5C04\u706F", "5 \u5934 \xB7 \u8F68\u9053\u957F 2850", "5 \u4E2A\u706F\u5934\u548C\u4E0D\u9508\u94A2\u6750\u8D28\u6309\u7528\u6237\u8981\u6C42\uFF1B\u8F68\u9053\u957F\u548C\u5B89\u88C5\u4F4D\u7F6E\u6682\u6309\u6807\u6CE8");
-  track.userData.spotCount = 5;
+  inspect2(track, "\u4E0D\u9508\u94A2\u8F68\u9053\u5C04\u706F", "7 \u5934 \xB7 \u8F68\u9053\u957F 2850", "7 \u4E2A\u706F\u5934\u548C\u4E0D\u9508\u94A2\u6750\u8D28\u6309\u7528\u6237\u8981\u6C42\uFF1B\u8F68\u9053\u957F\u548C\u5B89\u88C5\u4F4D\u7F6E\u6682\u6309\u6807\u6CE8");
+  track.userData.spotCount = 7;
   model2.userData = { revision: 6, ceilingHeight: HEIGHT2, heightSource: "\u7528\u6237\u786E\u8BA4", finishFloorY: 0, verticalEstimates: ["\u6881\u5E95", "\u79FB\u95E8\u9AD8\u5EA6", "\u7A97\u9AD8", "\u67DC\u4F53\u9AD8\u5EA6", "\u5E8A\u57AB\u9762\u53CA\u98D8\u7A97\u53F0\u9762\u9AD8\u5EA6"], photoUpdate: "2026-12-15", entranceFit: entranceFit2, reviewCorrections: ["\u51B0\u7BB1\u95E8\u671D\u8FC7\u9053", "\u6D1E\u6D1E\u677F\u79FB\u81F3\u5BF9\u9762\u5899", "\u955C\u9762\u5BF9\u5F00\u95E8\u978B\u67DC", "\u79FB\u9664\u9910\u684C\u53CA\u914D\u5957\u6905\u5B50", "\u79FB\u9664\u9EC4\u8272\u6A21\u5757\u67DC", "84\u5398\u7C73\u51B0\u7BB1\u4E24\u4FA7\u5404\u75592\u5398\u7C73\u6A21\u578B\u95F4\u9699\uFF0C\u6D88\u9664\u67DC\u4F53\u91CD\u53E0", "\u79FB\u9664\u5367\u5BA41\u4E66\u684C\u53CA\u914D\u5957\u7269\u54C1", "\u4E3B\u5367\u4E0E\u5367\u5BA42\u5747\u6539\u4E3A\u5E8A\u9762\u9F50\u9AD8\u7684\u98D8\u7A97\uFF0C\u8FDB\u6DF1\u6682\u8BBE400\u6BEB\u7C73"] };
   model2.userData.reviewCorrections.push("\u4E24\u6247\u5367\u5BA4\u95E8\u53F3\u4FA7\u5408\u9875\u5411\u623F\u5185\u5F00", "\u536B\u751F\u95F4\u9A6C\u6876\u6446\u6B63\uFF0C\u5185\u90E8\u5E03\u5C40\u987A\u65F6\u9488\u65CB\u8F6C90\u5EA6", "\u513F\u7AE5\u5E8A\u6539\u5305\u8C6A\u65AF\u94A2\u7BA1\u4E0E\u51E0\u4F55\u9020\u578B\uFF0C\u5E8A\u57AB\u9762\u9AD81000\uFF0C\u5E8A\u4E0B\u52A0\u67DC", "\u9633\u53F0\u4E09\u6247\u5E73\u5F00\u955C\u9762\u67DC\u95E8", "\u9633\u53F0200\u6BEB\u7C73\u6728\u5730\u53F0\u6309\u6846\u9009\u4ECE\u67DC\u524D\u94FA\u81F3\u7A97\u524D", "\u9633\u53F0\u524D\u7AEF\u534A\u5899\u52A0\u73BB\u7483\uFF0C\u534A\u5899\u9AD81100\u6682\u8BBE", "\u53A8\u623F\u7AEF\u90E8\u70DF\u9053\u53CA\u8FC7\u9053\u4E0D\u9508\u94A2\u73D0\u7405\u677F", "\u9910\u533A\u589E\u52A01800\xD7800\u9910\u684C\u53CA\u540A\u706F", "\u6C99\u53D1\u4E0A\u65B95\u5934\u4E0D\u9508\u94A2\u8F68\u9053\u5C04\u706F");
-  Object.assign(model2.userData, { childBedMattressTop: 1, balconyDeckTop: 0.2, balconyFit: balconyFit2, balconyMirrorDoors: 3, balconySillHeight, trackSpotCount: 5, diningTop: [1.8, 0.8] });
+  Object.assign(model2.userData, { childBedMattressTop: 1, balconyDeckTop: 0.2, balconyFit: balconyFit2, balconyMirrorDoors: 3, balconySillHeight, trackSpotCount: 7, diningTop: [1.8, 0.8] });
   return { changed, ceiling, beams, sliding, bedroomUpper, wardrobe, shoeCabinet, mirrorMaterial, entrancePeg, bayWindows, balconyMirrorMaterial, balconyHalfWall, balconyGlazing, track, spotHeads };
 }
 
