@@ -1242,7 +1242,33 @@ svg.lucide {
     <div class="viz-row" role="group" aria-label="模块修改历史">
       <button class="btn" type="button" id="apt-global-undo" disabled>回退模块修改</button>
       <button class="btn" type="button" id="apt-global-redo" disabled>重做模块修改</button>
-      <span class="text-small text-muted">仅回退本次页面打开后在“修改模型”中进行的操作；刷新后历史清空。</span>
+      <button class="btn" type="button" id="apt-layout-export-btn">导出摆位</button>
+      <button class="btn" type="button" id="apt-layout-import-btn">导入摆位</button>
+      <span class="text-small text-muted" id="apt-layout-toolbar-hint">换浏览器或清缓存前可导出摆位备份；回退仅限本次打开页面后的修改。</span>
+    </div>
+    <div class="apt-layout-modal-backdrop" id="apt-layout-modal" hidden role="dialog" aria-modal="true" aria-labelledby="apt-layout-modal-title">
+      <div class="apt-layout-modal">
+        <div class="viz-row apt-panel-head">
+          <strong id="apt-layout-modal-title">导出/导入摆位</strong>
+          <button class="btn" type="button" id="apt-layout-close">关闭</button>
+        </div>
+        <div class="viz-row" role="tablist" aria-label="摆位操作切换">
+          <button class="btn" type="button" id="apt-layout-tab-export" aria-pressed="true">导出当前摆位</button>
+          <button class="btn" type="button" id="apt-layout-tab-import" aria-pressed="false">导入摆位备份</button>
+        </div>
+        <p class="text-small text-muted" id="apt-layout-summary"></p>
+        <textarea class="form-control apt-layout-textarea" id="apt-layout-json" rows="9" spellcheck="false" placeholder="粘贴摆位备份 JSON，或点击下方“选择 JSON 文件”导入…"></textarea>
+        <div class="viz-row" id="apt-layout-export-actions">
+          <button class="btn btn-primary" type="button" id="apt-layout-copy">一键复制摆位</button>
+          <button class="btn" type="button" id="apt-layout-download">下载 JSON 文件</button>
+        </div>
+        <div class="viz-row" id="apt-layout-import-actions" hidden>
+          <button class="btn btn-primary" type="button" id="apt-layout-apply">应用导入</button>
+          <button class="btn" type="button" id="apt-layout-pick-file">选择 JSON 文件</button>
+          <input id="apt-layout-file-input" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="text-small apt-layout-feedback" id="apt-layout-feedback" role="status" hidden></p>
+      </div>
     </div>
     <div class="text-small" id="apt-mode-status" role="status">浏览模式：拖动旋转，滚轮缩放。</div>
   </div>
@@ -1261,7 +1287,7 @@ svg.lucide {
     <button class="btn" type="button" data-view="master-cabinet" aria-pressed="false">主卧柜体</button>
     <button class="btn" type="button" data-view="small-bedroom" aria-pressed="false">小卧室</button>
     <button class="btn" type="button" data-view="storage" aria-pressed="false">收纳墙</button>
-    <button class="btn" type="button" data-view="interior" aria-pressed="false">室内看层高</button> <button class="btn" type="button" data-view="interior-balcony" aria-pressed="false">室内看层高·阳台</button><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">地毯配色 <select class="form-select" id="apt-rug-style" aria-label="地毯配色" style="width:auto;min-width:145px;padding:6px 28px 6px 8px"><option value="current">现有蓝灰色块</option><option value="terracotta">陶红暖米拼格</option><option value="blue">蓝白织纹格</option><option value="neutral">灰米几何细线</option></select></label>
+    <button class="btn" type="button" data-view="interior" aria-pressed="false">室内看层高</button> <button class="btn" type="button" data-view="interior-balcony" aria-pressed="false">室内看层高·阳台</button><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">地毯配色 <select class="form-select" id="apt-rug-style" aria-label="地毯配色" style="width:auto;min-width:145px;padding:6px 28px 6px 8px"><option value="current">现有蓝灰色块</option><option value="terracotta">陶红暖米拼格</option><option value="blue">蓝白织纹格</option><option value="neutral">灰米几何细线</option></select></label><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">餐桌款式 <select class="form-select" id="apt-dining-style" aria-label="餐桌款式" style="width:auto;min-width:215px;padding:6px 28px 6px 8px"><option value="black">瑞郎黑武士（灰钛+深岩板 1.8m）</option><option value="silver">瑞郎银武士（拉丝银+浅岩板 1.8m）</option><option value="shufan-closed">舒梵赫尔辛基·收起（1.2m）</option><option value="shufan-open">舒梵赫尔辛基·展开（1.7m）</option><option value="blue">原蓝色长桌（外八斜腿 1.8m）</option></select></label>
     <label class="form-check"><input class="form-check-input" id="apt-dims" type="checkbox"><span class="form-check-label">图纸尺寸</span></label>
     <label class="form-check"><input class="form-check-input" id="apt-custom-dims" type="checkbox" checked><span class="form-check-label">自定义尺寸</span></label>
     <label class="form-check"><input class="form-check-input" id="apt-master-inside" type="checkbox"><span class="form-check-label">查看主卧柜内</span></label>
@@ -1419,6 +1445,11 @@ svg.lucide {
 #apartment-v5 .apt-note-list li{display:flex;align-items:flex-start;gap:10px;margin:8px 0}
 #apartment-v5 .apt-note-list .apt-note-body{white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-width:0}
 #apartment-v5 #apt-note-status{margin-top:6px}
+#apartment-v5 .apt-layout-modal-backdrop{position:fixed;inset:0;z-index:2147483100;background:rgba(20,28,30,.46);display:flex;align-items:center;justify-content:center;padding:12px}
+#apartment-v5 .apt-layout-modal{width:min(580px,100%);max-height:calc(100vh - 24px);overflow:auto;background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:0 12px 36px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:10px}
+#apartment-v5 .apt-layout-textarea{width:100%;box-sizing:border-box;font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.45;resize:vertical;min-height:160px}
+#apartment-v5 .apt-layout-feedback{margin:0;padding:8px 10px;border-radius:6px;background:var(--accent);color:var(--accent-foreground)}
+#apartment-v5 .apt-layout-feedback.is-error{background:#fdecec;color:#9f2222}
 #apartment-v5 [hidden]{display:none!important}
 @media(max-width:480px){#apartment-v5 .apt-stage{height:430px}}
 </style>
@@ -38150,12 +38181,14 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
     const f = e.target.files[0];
     if (!f) return;
     try {
-      if (f.size > 1024 * 1024) throw Error("\u7F16\u8F91\u6587\u4EF6\u4E0D\u80FD\u8D85\u8FC7 1 MB\u3002");
-      const data = JSON.parse(await f.text());
+      if (f.size > 2 * 1024 * 1024) throw Error("\u7F16\u8F91\u6587\u4EF6\u4E0D\u80FD\u8D85\u8FC7 2 MB\u3002");
+      const raw = JSON.parse(await f.text());
+      const data = raw?.type === "apartment-3d-layout-backup" && raw.moduleEdits ? raw.moduleEdits : raw;
       if (data.version !== 1) throw Error("\u7F16\u8F91\u6587\u4EF6\u7248\u672C\u4E0D\u517C\u5BB9\u3002");
       const edits = validate(data.edits), before = snapshot();
       applyAll({ ...unmatched, ...edits });
       commit(before);
+      persist();
       fail("");
     } catch (err) {
       fail("\u5BFC\u5165\u5931\u8D25\uFF1A" + err.message);
@@ -38343,7 +38376,15 @@ function createModuleEditor({ THREE, RoundedBoxGeometry: RoundedBoxGeometry2, ro
   } catch {
     say("\u672A\u80FD\u6062\u590D\u672C\u5730\u7F16\u8F91\u65B9\u6848\uFF0C\u5DF2\u663E\u793A\u539F\u59CB\u6A21\u578B\u3002");
   }
-  return { isEnabled: () => active, setEnabled, select, undo, redo, update: updateHelper, getState: () => ({ version: 1, edits: snapshot() }), restore: (data) => {
+  return { isEnabled: () => active, setEnabled, select, undo, redo, update: updateHelper, getState: () => ({ version: 1, edits: snapshot() }), importEdits: (data) => {
+    if (!data || data.version !== 1 || !data.edits || typeof data.edits !== "object") throw Error("\u6446\u4F4D\u6570\u636E\u683C\u5F0F\u4E0D\u517C\u5BB9\uFF08\u7F3A\u5C11 version: 1 \u6216 edits\uFF09\u3002");
+    const valid = validate(data.edits), before = snapshot();
+    applyAll({ ...unmatched, ...valid });
+    commit(before);
+    persist();
+    fail("");
+    return { count: Object.keys(valid).length };
+  }, restore: (data) => {
     if (data?.version !== 1) return;
     try {
       const valid = validate(data.edits);
@@ -41336,9 +41377,81 @@ for (const [y, h, handleBottom, handleTop] of [[0.4, 0.73, 0.16, 0.64], [1.36, 1
 inspect(fridge, "\u5341\u5B57\u56DB\u95E8\u51B0\u7BB1", "840 \xD7 660", "\u5BBD\u5EA6 840 \u5DF2\u786E\u8BA4\uFF1B\u6DF1\u5EA6\u6682\u8BBE\uFF1B\u4E24\u4FA7\u6A21\u578B\u95F4\u9699\u5404 20");
 fridge.userData.confirmedWidth = fridgeWidth;
 var dining = group("\u9910\u684C_1800x800", 4.3, 4.06);
+function makeSinteredStoneTexture(mode) {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  if (mode === "black") {
+    ctx.fillStyle = "#2b2e33";
+    ctx.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 180; i++) {
+      ctx.fillStyle = i % 2 ? "rgba(255,255,255,0.022)" : "rgba(0,0,0,0.045)";
+      ctx.fillRect((i * 73) % 1024, (i * 41) % 512, 90 + (i % 70), 18 + (i % 24));
+    }
+    ctx.strokeStyle = "rgba(215,220,226,0.16)";
+    ctx.lineWidth = 1.6;
+    for (let v = 0; v < 9; v++) {
+      ctx.beginPath();
+      let x = (v * 131) % 1024, y = (v * 59) % 512;
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 6; s++) {
+        x += 65 + ((v * 29 + s * 17) % 55);
+        y += ((s % 2 === 0 ? 1 : -1) * (18 + (v * 7) % 26));
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = "#e8e9e7";
+    ctx.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = i % 2 ? "rgba(145,152,158,0.045)" : "rgba(255,255,255,0.14)";
+      ctx.fillRect((i * 83) % 1024, (i * 37) % 512, 110 + (i % 90), 22 + (i % 30));
+    }
+    ctx.strokeStyle = "rgba(135,142,148,0.22)";
+    ctx.lineWidth = 1.8;
+    for (let v = 0; v < 10; v++) {
+      ctx.beginPath();
+      let x = (v * 117) % 1024, y = (v * 53) % 512;
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 6; s++) {
+        x += 58 + ((v * 23 + s * 19) % 60);
+        y += ((s % 2 === 0 ? 1 : -1) * (14 + (v * 9) % 24));
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+function makeBrushedMetalTexture(baseHex, streakRgba) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = streakRgba;
+  for (let y = 0; y < 512; y += 2) {
+    ctx.globalAlpha = 0.08 + ((y * 17) % 10) * 0.015;
+    ctx.fillRect(0, y, 512, 1);
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  return tex;
+}
 var diningBlue = mat("#28749d", 0.48);
-rounded(dining, 0, 0.7325, 0, 0.8, 0.035, 1.8, M.steel, 4e-3, "\u9910\u684C\u91D1\u5C5E\u684C\u6CBF");
-rounded(dining, 0, 0.75, 0, 0.784, 4e-3, 1.784, diningBlue, 2e-3, "\u84DD\u8272\u9910\u684C\u684C\u9762_1800x800");
+var diningVariantBlue = new Group();
+diningVariantBlue.name = "\u9910\u684C_\u539F\u84DD\u8272\u6B3E";
+dining.add(diningVariantBlue);
+rounded(diningVariantBlue, 0, 0.7325, 0, 0.8, 0.035, 1.8, M.steel, 4e-3, "\u9910\u684C\u91D1\u5C5E\u684C\u6CBF");
+rounded(diningVariantBlue, 0, 0.75, 0, 0.784, 4e-3, 1.784, diningBlue, 2e-3, "\u84DD\u8272\u9910\u684C\u684C\u9762_1800x800");
 for (const xSide of [-1, 1]) for (const zSide of [-1, 1]) {
   const geometry = new BoxGeometry(1, 1, 1), positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
@@ -41351,9 +41464,152 @@ for (const xSide of [-1, 1]) for (const zSide of [-1, 1]) {
     );
   }
   geometry.computeVertexNormals();
-  mesh(geometry, M.steel, dining, 0, 0, 0, "\u9910\u684C\u5916\u516B\u51E0\u4F55\u91D1\u5C5E\u817F");
+  mesh(geometry, M.steel, diningVariantBlue, 0, 0, 0, "\u9910\u684C\u5916\u516B\u51E0\u4F55\u91D1\u5C5E\u817F");
 }
-inspect(dining, "\u84DD\u8272\u9910\u684C", "1800 \xD7 800", "\u6309\u53C2\u8003\u56FE\u8C03\u6574\u9020\u578B\uFF1B\u6CBF\u7528\u5DF2\u786E\u8BA4\u957F\u5BBD\uFF0C\u684C\u9AD8\u6682\u8BBE 750");
+
+function buildWarriorTableVariant(variantName, rockMat, metalMat, accentMetalMat) {
+  const g = new Group();
+  g.name = variantName;
+  // Photo-matched RuiLang DM Silver/Black Warrior (1800 x 800 x 750mm):
+  // 1) Ultra-slim 12mm matte sintered stone slab with crisp beveled edge
+  rounded(g, 0, 0.744, 0, 0.8, 0.012, 1.8, rockMat, 2.5e-3, variantName + "_\u5CA9\u677F\u684C\u9762");
+  // 2) Full-perimeter mitered trapezoid steel apron directly beneath tabletop
+  const apronGeo = new BoxGeometry(1, 1, 1), apPos = apronGeo.attributes.position;
+  for (let i = 0; i < apPos.count; i++) {
+    const y = apPos.getY(i), upper = y > 0;
+    apPos.setXYZ(
+      i,
+      apPos.getX(i) * (upper ? 0.79 : 0.72),
+      upper ? 0.738 : 0.678,
+      apPos.getZ(i) * (upper ? 1.79 : 1.71)
+    );
+  }
+  apronGeo.computeVertexNormals();
+  mesh(apronGeo, accentMetalMat, g, 0, 0, 0, variantName + "_\u659C\u5207\u88D9\u8FB9\u56F4\u6846");
+  // 3) Four signature broad-blade corner stainless steel legs with crisp 45-deg miter seam
+  //    Each corner leg stands cleanly at the outer corner (wide on X/end face ~115mm, slim depth ~46mm)
+  //    leaving 100% unobstructed under-table space for cantilever Bauhaus chairs & bins
+  for (const xSide of [-1, 1]) for (const zSide of [-1, 1]) {
+    const leg = new Group();
+    leg.name = variantName + "_\u56DB\u89D2\u5BBD\u6241\u94A2\u817F";
+    // Main vertical broad-blade column flush near outer corner
+    const legX = xSide * 0.342;
+    const legZ = zSide * 0.872;
+    rounded(leg, legX, 0.365, legZ, 0.112, 0.73, 0.046, metalMat, 4e-3, variantName + "_\u5BBD\u9762\u4E3B\u817F");
+    // Subtle dark shadow-reveal seam line along inner miter corner
+    box(leg, legX - xSide * 0.056, 0.365, legZ - zSide * 0.022, 4e-3, 0.725, 0.012, accentMetalMat, variantName + "_\u659C\u5207\u5DE5\u827A\u7F1D");
+    // Minimal recessed floor glide pad
+    rounded(leg, legX, 0.004, legZ, 0.102, 0.008, 0.038, accentMetalMat, 2e-3, variantName + "_\u811A\u57AB");
+    g.add(leg);
+  }
+  return g;
+}
+
+var silverRockMat = new MeshStandardMaterial({ map: makeSinteredStoneTexture("silver"), color: 16777215, roughness: 0.36, metalness: 0.04 });
+var silverMetalMat = new MeshStandardMaterial({ map: makeBrushedMetalTexture("#d6dce1", "#ffffff"), color: 16777215, roughness: 0.22, metalness: 0.88 });
+var silverAccentMat = new MeshStandardMaterial({ map: makeBrushedMetalTexture("#aeb6be", "#eef2f5"), color: 16777215, roughness: 0.28, metalness: 0.84 });
+var diningVariantSilver = buildWarriorTableVariant("\u745E\u90CE\u94F6\u6B66\u58EB\u5CA9\u677F\u9910\u684C", silverRockMat, silverMetalMat, silverAccentMat);
+dining.add(diningVariantSilver);
+
+// Photo-matched Black Warrior【灰钛】: brushed gunmetal titanium-gray legs + matte dark charcoal stone top
+var blackRockMat = new MeshStandardMaterial({ map: makeSinteredStoneTexture("black"), color: 16777215, roughness: 0.38, metalness: 0.06 });
+var blackMetalMat = new MeshStandardMaterial({ map: makeBrushedMetalTexture("#60656c", "#959ca5"), color: 16777215, roughness: 0.26, metalness: 0.84 });
+var blackAccentMat = new MeshStandardMaterial({ map: makeBrushedMetalTexture("#45494f", "#737982"), color: 16777215, roughness: 0.32, metalness: 0.80 });
+var diningVariantBlack = buildWarriorTableVariant("\u745E\u90CE\u9ED1\u6B66\u58EB\u7070\u949B\u5CA9\u677F\u9910\u684C", blackRockMat, blackMetalMat, blackAccentMat);
+dining.add(diningVariantBlack);
+
+function makeBeechWoodTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#c99f72";
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 120; i++) {
+    ctx.fillStyle = i % 2 ? "rgba(140,92,46,0.10)" : "rgba(255,232,202,0.08)";
+    ctx.fillRect(0, (i * 19) % 512, 512, 2 + (i % 5));
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  return tex;
+}
+var shufanRockMat = new MeshStandardMaterial({ map: makeSinteredStoneTexture("black"), color: 15593460, roughness: 0.42, metalness: 0.04 });
+var shufanWoodMat = new MeshStandardMaterial({ map: makeBeechWoodTexture(), color: 16777215, roughness: 0.52, metalness: 0.02 });
+var shufanBlueTrimMat = mat("#2b5c82", 0.45);
+var shufanFootMat = mat("#23262a", 0.38);
+
+function buildShufanHelsinkiVariant(variantName, lengthM, isExtended) {
+  const g = new Group();
+  g.name = variantName;
+  const widthM = 0.8;
+  // 12mm matte dark sintered stone top (with subtle extension leaf seams)
+  if (!isExtended) {
+    rounded(g, 0, 0.744, 0, widthM, 0.012, lengthM, shufanRockMat, 4e-3, variantName + "_\u54D1\u5149\u5CA9\u677F\u684C\u9762");
+    box(g, 0, 0.7505, 0, widthM - 0.01, 1.2e-3, 2e-3, shufanFootMat, variantName + "_\u4E2D\u7F1D");
+  } else {
+    // Two main halves + 0.50m hidden center extension leaf
+    const leafLen = 0.5;
+    const endLen = (lengthM - leafLen) / 2 - 0.002;
+    const endOffset = leafLen / 2 + endLen / 2 + 0.001;
+    rounded(g, 0, 0.744, -endOffset, widthM, 0.012, endLen, shufanRockMat, 4e-3, variantName + "_\u5DE6\u684C\u677F");
+    rounded(g, 0, 0.744, 0, widthM, 0.012, leafLen - 0.002, shufanRockMat, 3e-3, variantName + "_\u4F38\u7F29\u5EF6\u957F\u677F");
+    rounded(g, 0, 0.744, endOffset, widthM, 0.012, endLen, shufanRockMat, 4e-3, variantName + "_\u53F3\u684C\u677F");
+  }
+  // Bauhaus solid-wood apron frame + signature subtle Bauhaus blue accent band
+  const apronW = widthM - 0.09;
+  const apronL = lengthM - 0.11;
+  rounded(g, 0, 0.712, 0, apronW, 0.052, apronL, shufanWoodMat, 4e-3, variantName + "_\u5B9E\u6728\u56F4\u6846");
+  rounded(g, 0, 0.684, 0, apronW - 0.016, 0.014, apronL - 0.016, shufanBlueTrimMat, 2e-3, variantName + "_\u5305\u8C6A\u65AF\u649E\u8272\u9970\u6761");
+  // Four sturdy 60mm diameter solid beech cylindrical legs near corners
+  const legX = widthM / 2 - 0.075;
+  const legZ = lengthM / 2 - 0.085;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    cyl(g, sx * legX, 0.365, sz * legZ, 0.03, 0.03, 0.69, shufanWoodMat, 24).name = variantName + "_60mm\u52A0\u7C97\u5B9E\u6728\u817F";
+    cyl(g, sx * legX, 0.014, sz * legZ, 0.031, 0.029, 0.028, shufanFootMat, 24).name = variantName + "_\u91D1\u5C5E\u811A\u5957";
+    cyl(g, sx * legX, 0.708, sz * legZ, 0.034, 0.034, 0.016, shufanBlueTrimMat, 24).name = variantName + "_\u817F\u9876\u88C5\u9970\u73AF";
+  }
+  return g;
+}
+
+var diningVariantShufanClosed = buildShufanHelsinkiVariant("\u8212\u68B5\u8D6B\u5C14\u8F9B\u57FA_\u6536\u8D771200", 1.2, false);
+var diningVariantShufanOpen = buildShufanHelsinkiVariant("\u8212\u68B5\u8D6B\u5C14\u8F9B\u57FA_\u5C55\u5F001700", 1.7, true);
+dining.add(diningVariantShufanClosed, diningVariantShufanOpen);
+
+const diningSelector = document.querySelector("#apt-dining-style");
+const diningStyleKey = "apartment-dining-style-20261228";
+const validDiningStyles = ["black", "silver", "shufan-closed", "shufan-open", "blue"];
+function applyDiningStyle(style) {
+  if (!validDiningStyles.includes(style)) style = "black";
+  diningVariantBlack.visible = style === "black";
+  diningVariantSilver.visible = style === "silver";
+  diningVariantShufanClosed.visible = style === "shufan-closed";
+  diningVariantShufanOpen.visible = style === "shufan-open";
+  diningVariantBlue.visible = style === "blue";
+  if (diningSelector) diningSelector.value = style;
+  if (style === "silver") {
+    inspect(dining, "\u745E\u90CE\u94F6\u6B66\u58EB\u4E0D\u9508\u94A2\u5CA9\u677F\u9910\u684C", "1800 \xD7 800", "\u56DB\u89D2\u5BBD\u6241\u62C9\u4E1D\u94F6\u94A2\u817F + 45\xB0\u659C\u5207\u56F4\u6846 + 12mm\u6D45\u7070\u767D\u5CA9\u677F\uFF08\u684C\u9AD8 750\uFF09");
+  } else if (style === "black") {
+    inspect(dining, "\u745E\u90CE\u9ED1\u6B66\u58EB\u3010\u7070\u949B\u3011\u4E0D\u9508\u94A2\u5CA9\u677F\u9910\u684C", "1800 \xD7 800", "\u56DB\u89D2\u5BBD\u6241\u7070\u949B\u94A2\u817F + 45\xB0\u659C\u5207\u56F4\u6846 + 12mm\u6DF1\u70AD\u7070\u54D1\u5149\u5CA9\u677F\uFF08\u684C\u9AD8 750\uFF09");
+  } else if (style === "shufan-closed") {
+    inspect(dining, "\u8212\u68B5\u8D6B\u5C14\u8F9B\u57FA\u4F38\u7F29\u9910\u684C\uFF08\u6536\u8D77\uFF09", "1200 \xD7 800", "\u65E5\u5E38\u6536\u8D77\u72B6\u6001 1.2m\uFF1B\u54D1\u5149\u9ED1\u5CA9\u677F + 60mm\u52A0\u7C97\u5B9E\u6728\u817F + \u5305\u8C6A\u65AF\u649E\u8272\u56F4\u6846\uFF08\u53EF\u5207\u6362\u5C55\u5F00 1.7m\uFF09");
+  } else if (style === "shufan-open") {
+    inspect(dining, "\u8212\u68B5\u8D6B\u5C14\u8F9B\u57FA\u4F38\u7F29\u9910\u684C\uFF08\u5C55\u5F00\uFF09", "1700 \xD7 800", "\u805A\u9910\u5C55\u5F00\u72B6\u6001 1.7m\uFF08\u542B\u4E2D\u95F4 0.5m \u9690\u85CF\u4F38\u7F29\u677F\uFF09\uFF1B\u54D1\u5149\u9ED1\u5CA9\u677F + 60mm\u52A0\u7C97\u5B9E\u6728\u817F");
+  } else {
+    inspect(dining, "\u84DD\u8272\u9910\u684C", "1800 \xD7 800", "\u6309\u53C2\u8003\u56FE\u8C03\u6574\u9020\u578B\uFF1B\u6CBF\u7528\u5DF2\u786E\u8BA4\u957F\u5BBD\uFF0C\u684C\u9AD8\u6682\u8BBE 750");
+  }
+  try { localStorage.setItem(diningStyleKey, style); } catch (_) {}
+  try { if (typeof updateCaps === "function") updateCaps(); } catch (_) {}
+}
+if (diningSelector) diningSelector.addEventListener("change", () => applyDiningStyle(diningSelector.value));
+(() => {
+  const paramTable = new URLSearchParams(location.search).get("table");
+  let initialStyle = "black";
+  try {
+    initialStyle = validDiningStyles.includes(paramTable) ? paramTable : (localStorage.getItem(diningStyleKey) || "black");
+  } catch (_) {}
+  applyDiningStyle(initialStyle);
+})();
 Object.assign(dining.userData, { editorIdentityId: "m-1ih8a9q", confirmedTopDimensions: [1.8, 0.8], topY: 0.75 });
 function bauhausDiningChair(name, x, z, id) {
   const g = group(name, x, z, Math.PI / 2);
@@ -42657,6 +42913,249 @@ window.apartmentV5 = { scene, model, sofa, fridge, master, second, renderer, get
   }
   requestAnimationFrame(tick);
   app.walkAvatar={group,setActive,moveBy,refreshObstacles,get obstacles(){return obstacles;},get active(){return active;}};
+})();
+
+(() => {
+  const modal = root.querySelector("#apt-layout-modal");
+  if (!modal) return;
+  const openExportBtn = root.querySelector("#apt-layout-export-btn");
+  const openImportBtn = root.querySelector("#apt-layout-import-btn");
+  const closeBtn = root.querySelector("#apt-layout-close");
+  const tabExport = root.querySelector("#apt-layout-tab-export");
+  const tabImport = root.querySelector("#apt-layout-tab-import");
+  const summaryEl = root.querySelector("#apt-layout-summary");
+  const textarea = root.querySelector("#apt-layout-json");
+  const exportActions = root.querySelector("#apt-layout-export-actions");
+  const importActions = root.querySelector("#apt-layout-import-actions");
+  const copyBtn = root.querySelector("#apt-layout-copy");
+  const downloadBtn = root.querySelector("#apt-layout-download");
+  const applyBtn = root.querySelector("#apt-layout-apply");
+  const pickFileBtn = root.querySelector("#apt-layout-pick-file");
+  const fileInput = root.querySelector("#apt-layout-file-input");
+  const feedbackEl = root.querySelector("#apt-layout-feedback");
+  const STORAGE_PREFIX = "apartment-phone-ITIJrzmF6nr9q3V90pCjYn_V-";
+  const DIMS_KEY = STORAGE_PREFIX + "apartment-v6-dimensions-v1";
+  const NOTES_KEY = STORAGE_PREFIX + "apartment-v5-review-notes-v1";
+  const FOLD_KEY = STORAGE_PREFIX + "apartment-red-round-table-folded-v1";
+  const MODULE_KEY = STORAGE_PREFIX + "apartment-v6-module-edits-v1";
+  const SNAPSHOT_MARKER = STORAGE_PREFIX + "snapshot-initialized";
+  let currentTab = "export";
+
+  function showFeedback(text, isError = false) {
+    feedbackEl.textContent = text || "";
+    feedbackEl.hidden = !text;
+    feedbackEl.classList.toggle("is-error", Boolean(isError));
+  }
+
+  function exportPayload() {
+    const moduleEdits = moduleEditor?.getState?.() || { version: 1, edits: {} };
+    const dimensionsState = dimensionUI?.getState?.() || null;
+    const annotationsState = annotationUI?.getState?.() || null;
+    return {
+      version: 2,
+      type: "apartment-3d-layout-backup",
+      exportedAt: new Date().toISOString(),
+      moduleEdits,
+      tableFolded: Boolean(tableFolded),
+      rugStyle: rugSelector?.value || "current",
+      diningStyle: diningSelector?.value || "silver",
+      display: { showExterior: Boolean(showExterior), showMasterInside: Boolean(showMasterInside) },
+      dimensions: dimensionsState,
+      annotations: annotationsState
+    };
+  }
+
+  function formatSummary(payload) {
+    const editCount = Object.keys(payload?.moduleEdits?.edits || {}).length;
+    const dimCount = Array.isArray(payload?.dimensions?.items) ? payload.dimensions.items.length : 0;
+    const noteCount = Array.isArray(payload?.annotations?.items) ? payload.annotations.items.length : 0;
+    return `当前备份含 ${editCount} 项家具/模块摆位修改、${dimCount} 条自定义尺寸、${noteCount} 条批注，以及地毯配色、圆桌折叠和显示开关。`;
+  }
+
+  function switchTab(tab) {
+    currentTab = tab === "import" ? "import" : "export";
+    const isExport = currentTab === "export";
+    tabExport.setAttribute("aria-pressed", String(isExport));
+    tabImport.setAttribute("aria-pressed", String(!isExport));
+    exportActions.hidden = !isExport;
+    importActions.hidden = isExport;
+    showFeedback("");
+    if (isExport) {
+      const payload = exportPayload();
+      summaryEl.textContent = formatSummary(payload);
+      textarea.readOnly = true;
+      textarea.value = JSON.stringify(payload, null, 2);
+    } else {
+      summaryEl.textContent = "粘贴之前复制的摆位 JSON，或直接选择导出的 .json 文件（兼容旧版“编辑方案”文件）。导入后会立即保存并支持“回退模块修改”。";
+      textarea.readOnly = false;
+      textarea.value = "";
+      textarea.focus();
+    }
+  }
+
+  function openModal(tab = "export") {
+    modal.hidden = false;
+    switchTab(tab);
+  }
+
+  function closeModal() {
+    modal.hidden = true;
+    showFeedback("");
+  }
+
+  function applyImportedData(raw) {
+    if (!raw || typeof raw !== "object") throw Error("JSON 内容不是有效对象。");
+    const isFullBackup = raw.type === "apartment-3d-layout-backup" || Boolean(raw.moduleEdits);
+    const moduleData = isFullBackup ? raw.moduleEdits : raw;
+    const result = moduleEditor.importEdits(moduleData);
+    const restoredExtras = [];
+
+    if (isFullBackup) {
+      if (typeof raw.tableFolded === "boolean") {
+        tableFolded = raw.tableFolded;
+        displayTableFold();
+        try { localStorage.setItem(FOLD_KEY, String(tableFolded)); } catch {}
+        restoredExtras.push("圆桌折叠状态");
+      }
+      if (typeof raw.rugStyle === "string") {
+        applyRugStyle(raw.rugStyle);
+        restoredExtras.push("地毯配色");
+      }
+      if (typeof raw.diningStyle === "string") {
+        applyDiningStyle(raw.diningStyle);
+        restoredExtras.push("餐桌款式");
+      }
+      if (raw.display && typeof raw.display === "object") {
+        if (typeof raw.display.showExterior === "boolean") {
+          showExterior = raw.display.showExterior;
+          const extInput = root.querySelector("#apt-exterior");
+          if (extInput) extInput.checked = showExterior;
+        }
+        if (typeof raw.display.showMasterInside === "boolean") {
+          showMasterInside = raw.display.showMasterInside;
+          masterDrawing.setInside(showMasterInside);
+          const masterInput = root.querySelector("#apt-master-inside");
+          if (masterInput) masterInput.checked = showMasterInside;
+        }
+        updateWallDisplay();
+        save();
+        restoredExtras.push("显示开关");
+      }
+      if (raw.dimensions && typeof raw.dimensions === "object" && Array.isArray(raw.dimensions.items)) {
+        const dimState = { ...raw.dimensions, revision: Date.now() };
+        try { localStorage.setItem(DIMS_KEY, JSON.stringify(dimState)); } catch {}
+        dimensionUI?.restore?.(dimState);
+        restoredExtras.push(`${raw.dimensions.items.length} 条尺寸标注`);
+      }
+      if (raw.annotations && typeof raw.annotations === "object" && Array.isArray(raw.annotations.items)) {
+        const noteState = { ...raw.annotations, revision: Date.now() };
+        try { localStorage.setItem(NOTES_KEY, JSON.stringify(noteState)); } catch {}
+        annotationUI?.restore?.(noteState);
+        restoredExtras.push(`${raw.annotations.items.length} 条批注`);
+      }
+    }
+
+    try {
+      localStorage.setItem(SNAPSHOT_MARKER, "1");
+      localStorage.setItem(MODULE_KEY + "-track-extension-20261226-v1", "1");
+      localStorage.setItem(MODULE_KEY + "-sideboard-restore-1440-v1", "1");
+    } catch {}
+
+    const extraText = restoredExtras.length ? `，并同步恢复 ${restoredExtras.join("、")}` : "";
+    return `已导入 ${result.count} 项摆位修改${extraText}，已保存到当前浏览器（可随时点“回退模块修改”撤销）。`;
+  }
+
+  function importText(text) {
+    const trimmed = String(text || "").trim();
+    if (!trimmed) throw Error("请先粘贴摆位 JSON，或点击“选择 JSON 文件”。");
+    if (trimmed.length > 2 * 1024 * 1024) throw Error("导入内容超过 2 MB 上限。");
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      throw Error("JSON 格式无法解析，请确认复制完整（以 { 开头、} 结尾）。");
+    }
+    return applyImportedData(parsed);
+  }
+
+  openExportBtn?.addEventListener("click", () => openModal("export"));
+  openImportBtn?.addEventListener("click", () => openModal("import"));
+  closeBtn?.addEventListener("click", closeModal);
+  tabExport?.addEventListener("click", () => switchTab("export"));
+  tabImport?.addEventListener("click", () => switchTab("import"));
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (!modal.hidden && e.key === "Escape") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeModal();
+    }
+  }, true);
+
+  copyBtn?.addEventListener("click", async () => {
+    const text = textarea.value;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw Error("no clipboard api");
+      }
+    } catch {
+      textarea.focus();
+      textarea.select();
+      const ok = document.execCommand && document.execCommand("copy");
+      if (!ok) {
+        showFeedback("浏览器阻止自动复制，请长按或按 Ctrl+C 手动复制上方文本。", true);
+        return;
+      }
+    }
+    showFeedback("已复制摆位 JSON！可直接发到手机/新浏览器导入，或粘贴给我永久固化为默认布局。");
+  });
+
+  downloadBtn?.addEventListener("click", () => {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+    const blob = new Blob([textarea.value], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `装修模型-摆位备份-${stamp}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showFeedback(`已开始下载 装修模型-摆位备份-${stamp}.json`);
+  });
+
+  applyBtn?.addEventListener("click", () => {
+    try {
+      const msg = importText(textarea.value);
+      showFeedback(msg, false);
+    } catch (err) {
+      showFeedback("导入失败：" + err.message, true);
+    }
+  });
+
+  pickFileBtn?.addEventListener("click", () => fileInput?.click());
+  fileInput?.addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      if (f.size > 2 * 1024 * 1024) throw Error("备份文件不能超过 2 MB。");
+      const text = await f.text();
+      textarea.value = text;
+      const msg = importText(text);
+      showFeedback(msg, false);
+    } catch (err) {
+      showFeedback("导入失败：" + err.message, true);
+    } finally {
+      e.target.value = "";
+    }
+  });
+
+  window.apartmentV5.applyDiningStyle = applyDiningStyle;
+  window.apartmentV5.layoutBackup = { exportPayload, importText, openModal, closeModal };
 })();
 
 </script></body></html>
