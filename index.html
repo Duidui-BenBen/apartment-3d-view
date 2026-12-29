@@ -1285,6 +1285,7 @@ svg.lucide {
     <button class="btn" type="button" data-view="vanity" aria-pressed="false">洗手台</button>
     <button class="btn" type="button" data-view="master" aria-pressed="false">主卧</button>
     <button class="btn" type="button" data-view="master-cabinet" aria-pressed="false">主卧柜体</button>
+    <button class="btn" type="button" data-view="middle-room" aria-pressed="false">中间小房</button>
     <button class="btn" type="button" data-view="small-bedroom" aria-pressed="false">小卧室</button>
     <button class="btn" type="button" data-view="storage" aria-pressed="false">收纳墙</button>
     <button class="btn" type="button" data-view="interior" aria-pressed="false">室内看层高</button> <button class="btn" type="button" data-view="interior-balcony" aria-pressed="false">室内看层高·阳台</button><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">地毯配色 <select class="form-select" id="apt-rug-style" aria-label="地毯配色" style="width:auto;min-width:145px;padding:6px 28px 6px 8px"><option value="current">现有蓝灰色块</option><option value="terracotta">陶红暖米拼格</option><option value="blue">蓝白织纹格</option><option value="neutral">灰米几何细线</option></select></label><label class="form-label" style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600">餐桌款式 <select class="form-select" id="apt-dining-style" aria-label="餐桌款式" style="width:auto;min-width:215px;padding:6px 28px 6px 8px"><option value="black">瑞郎黑武士（灰钛+深岩板 1.8m）</option><option value="silver">瑞郎银武士（拉丝银+浅岩板 1.8m）</option><option value="shufan-closed">舒梵赫尔辛基·收起（1.2m）</option><option value="shufan-open">舒梵赫尔辛基·展开（1.7m）</option><option value="blue">原蓝色长桌（外八斜腿 1.8m）</option></select></label>
@@ -41275,7 +41276,36 @@ rounded(vanity, 0, 0.87, 0, 0.37, 0.024, 0.62, M.ceramic, 0.06);
 tube(vanity, [[-0.19, 0.83, 0], [-0.19, 1.05, 0], [-0.06, 1.08, 0], [-0.04, 1, 0]], 0.012, M.chrome);
 cabinet(furniture, 6.71, 0.26, 1.69, 0.32, 0.62, M.ivory, 1.95, true);
 box(furniture, 6.71, 1.94, 0.41, 1.64, 0.015, 0.025, W.light);
-var childBed = group("\u5367\u5BA41\u534A\u9AD8\u513F\u7AE5\u5E8A", 6.58, 0.6);
+// Room 1 (middle room) top-left toilet pipe chase per 砌墙图.pdf: width 260mm (x: 5.605..5.865), depth 320mm into room (z: 0.10..0.42), height 2400mm
+var room1PipeChase = group("\u5367\u5BA41\u5DE6\u4E0A\u89D2\u5395\u6240\u7BA1\u9053\u5305_260x320", 5.735, 0.21, 0, architecture);
+var pipeChaseMat = clipMat(mat("#e5e4df", 0.85));
+box(room1PipeChase, 0, 1.2, 0, 0.26, 2.4, 0.42, pipeChaseMat, "\u5395\u6240\u7BA1\u9053\u5305\u4E3B\u4F53");
+// Subtle corner trim & upper inspection access panel outline so the pipe chase is clearly legible
+box(room1PipeChase, 0.13, 1.2, 0.21, 6e-3, 2.38, 6e-3, W.concrete, "\u7BA1\u9053\u5305\u9633\u89D2\u7EBF");
+box(room1PipeChase, 0, 1.85, 0.212, 0.18, 0.22, 4e-3, M.ivory, "\u7BA1\u9053\u68C0\u4FEE\u53E3");
+box(room1PipeChase, 0, 0.04, 0.212, 0.262, 0.08, 4e-3, W.concrete, "\u7BA1\u9053\u5305\u8E22\u811A");
+inspect(room1PipeChase, "\u5367\u5BA41\u5DE6\u4E0A\u89D2\u5395\u6240\u7BA1\u9053\u5305", "260 \xD7 320 \xD7 2400 mm", "\u6309\u780C\u5899\u56FE\u539F\u4EF6\u8865\u5EFA\uFF08\u53CC\u7ACB\u7BA1\u5305\u7BA1\uFF09\uFF1B\u5317\u5899\u5305\u7BA1\u53F3\u4FA7\u51C0\u5BBD 1690 mm");
+Object.assign(room1PipeChase.userData, { editorIdentityId: "room1-toilet-pipe-chase-260x320", widthMm: 260, depthMm: 320, heightMm: 2400 });
+
+// Plan A: 1690 x 320 x 1000mm north-wall flush storage ledge aligned cleanly with pipe chase front (z = 0.42) & child bed top (y = 1.00)
+var room1FlushLedge = group("\u5367\u5BA41\u5317\u5899\u9F50\u5E73\u50A8\u7269\u53F0_1690x320", 6.71, 0.26, 0, furniture);
+var ledgeTopWood = mat("#c89b6e", 0.5);
+box(room1FlushLedge, 0, 0.055, 0, 1.69, 0.11, 0.31, M.black, "\u9F50\u5E73\u50A8\u7269\u53F0\u8E22\u811A");
+box(room1FlushLedge, 0, 0.542, 0, 1.69, 0.865, 0.316, M.ivory, "\u9F50\u5E73\u50A8\u7269\u53F0\u67DC\u4F53");
+// Flush oak/cherry-warm countertop at y = 1.000m (exact match with mattress top)
+rounded(room1FlushLedge, 0, 0.988, 0.002, 1.69, 0.024, 0.322, ledgeTopWood, 4e-3, "\u5E8A\u5934\u9F50\u5E73\u7F6E\u7269\u53F0\u9762");
+// Subtle back rail & divider slots on the front face
+box(room1FlushLedge, 0, 1.035, -0.15, 1.69, 0.07, 0.016, M.ivory, "\u7F6E\u7269\u53F0\u540E\u6321\u6761");
+// Small bedside lamp + 2 picture books on east end of 320mm shelf as scale reference
+cyl(room1FlushLedge, 0.66, 1.015, 0.0, 0.05, 0.055, 0.03, M.chrome, 20).name = "\u5E8A\u5934\u5C0F\u591C\u706F\u5E95\u5EA7";
+cyl(room1FlushLedge, 0.66, 1.08, 0.0, 0.065, 0.065, 0.11, M.light, 24).name = "\u5E8A\u5934\u5C0F\u591C\u706F\u706F\u7F69";
+box(room1FlushLedge, 0.45, 1.09, -0.02, 0.025, 0.18, 0.14, mat("#24589c", 0.55), "\u7ED8\u672C1");
+box(room1FlushLedge, 0.42, 1.08, -0.02, 0.022, 0.16, 0.13, mat("#ba4435", 0.55), "\u7ED8\u672C2");
+inspect(room1FlushLedge, "\u5317\u5899\u9F50\u5E73\u50A8\u7269\u53F0\uFF08\u65B9\u6848A\uFF09", "1690 \xD7 320 \xD7 1000 mm", "\u4E0E\u5DE6\u4E0A\u89D2 260\xD7320 \u7BA1\u9053\u5305\u5B8C\u5168\u62C9\u5E73\uFF0C\u9876\u9762\u4E0E\u513F\u7AE5\u5E8A\u57AB\u9F50\u9AD8\uFF0C\u4E0A\u65B9\u7559\u7A7A\u907F\u8BA9\u58C1\u6302\u7A7A\u8C03");
+Object.assign(room1FlushLedge.userData, { editorIdentityId: "room1-north-flush-ledge-1690x320", widthMm: 1690, depthMm: 320, heightMm: 1000 });
+
+// Plan A: shift 1900x900 Bauhaus half-height child bed south to z=0.88 (back at z=0.43, clearing z=0.42 pipe chase & flush ledge; 1310mm clear floor to south sliding doors)
+var childBed = group("\u5367\u5BA41\u534A\u9AD8\u513F\u7AE5\u5E8A", 6.58, 0.88);
 var childBedTop = 1;
 var childLength = 1.9;
 var childDepth = 0.9;
@@ -41314,7 +41344,7 @@ bedAccent.rotation.x = Math.PI / 2;
 var childLadder = group("\u513F\u7AE5\u5E8A\u8E0F\u68AF", -0.71, 0.48, 0, childBed);
 for (const x of [-0.18, 0.18]) rod(childLadder, [x, 0.035, 0.3], [x, 1.03, 0], 0.02, M.chrome);
 for (let i = 1; i <= 4; i++) box(childLadder, 0, i * 0.225, 0.3 * (1 - i * 0.225 / 1.02), 0.39, 0.035, 0.14, bauhausRed, "\u513F\u7AE5\u5E8A\u8E0F\u6B65");
-inspect(childBed, "\u5305\u8C6A\u65AF\u534A\u9AD8\u50A8\u7269\u513F\u7AE5\u5E8A", "\u5E8A\u9762\u9AD8 1000 \xB7 \u5E8A\u67B6 1900 \xD7 900", "\u5305\u8C6A\u65AF\u9020\u578B\u4E0E\u5E8A\u4E0B\u67DC\u6309\u7528\u6237\u8981\u6C42\uFF1B\u5E8A\u67B6\u957F\u5BBD\u6682\u6309\u623F\u95F4\u7A7A\u95F4");
+inspect(childBed, "\u5305\u8C6A\u65AF\u534A\u9AD8\u50A8\u7269\u513F\u7AE5\u5E8A\uFF08\u65B9\u6848A\uFF09", "\u5E8A\u9762\u9AD8 1000 \xB7 \u5E8A\u67B6 1900 \xD7 900", "\u5DF2\u4E0B\u79FB\u907F\u8BA9\u5DE6\u4E0A\u89D2 260\xD7320 \u5395\u6240\u7BA1\u9053\u5305\uFF0C\u7D27\u8D34 1690\xD7320 \u9F50\u5E73\u50A8\u7269\u53F0\uFF0C\u5357\u4FA7\u8DDD\u73BB\u7483\u79FB\u95E8\u51C0\u7A7A 1310 mm");
 Object.assign(childBed.userData, { mattressTop: childBedTop, length: childLength, depth: childDepth, footprintSource: "\u6682\u8BBE", style: "Bauhaus", underbedStorage: true });
 var second = bed("\u5367\u5BA42\u5E8A_1350x2000", 9.39, 1.1, 1.35, 2);
 inspect(second, "\u5367\u5BA42\u5E8A", "1350 \xD7 2000");
@@ -42305,8 +42335,8 @@ function updateWallDisplay() {
 function setView(which) {
   view = which;
   updateDetailClip();
-  camera = (which === "interior" || which === "interior-balcony" || which === "balcony-living") ? roomCamera : planCamera;
-  if (camera === roomCamera) { camera.fov = which === "balcony-living" ? 60 : 67; camera.updateProjectionMatrix(); }
+  camera = (which === "interior" || which === "interior-balcony" || which === "balcony-living" || which === "middle-room") ? roomCamera : planCamera;
+  if (camera === roomCamera) { camera.fov = which === "balcony-living" ? 60 : (which === "middle-room" ? 68 : 67); camera.updateProjectionMatrix(); }
   controls.object = camera;
   annotationUI?.setCamera(camera);
   let target, pos, span;
@@ -42360,6 +42390,11 @@ function setView(which) {
   } else if (which === "master-cabinet") {
     target = [1.5, 1.46, 1.4];
     pos = [6.5, 1.85, 1.4];
+    span = 3.2;
+  } else if (which === "middle-room") {
+    fullWalls = true;
+    target = [6.52, 0.88, 0.52];
+    pos = [6.74, 1.98, 2.52];
     span = 3.2;
   } else if (which === "small-bedroom") {
     target = [8.91, 1.05, 1.3];
